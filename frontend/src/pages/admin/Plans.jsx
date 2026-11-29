@@ -52,7 +52,7 @@ export default function Plans() {
       {plans.length === 0 ? (
         <Empty icon={CreditCard}>{t('plans.empty')}</Empty>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {plans.map((p) => {
             const yearly = p.interval === 'year';
             return (
@@ -138,7 +138,7 @@ function PlanForm({ plan, onClose, onSaved }) {
   return (
     <Modal title={plan.id ? t('plans.edit') : t('plans.add')} onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label={t('plans.name')}>
             <input className="input" value={form.name} onChange={set('name')} required maxLength={60} />
           </Field>

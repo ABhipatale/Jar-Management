@@ -177,7 +177,7 @@ export default function CompanyDetail() {
         <StatCard label={t('adm.lastActivity')} value={c.last_activity_at ? fmtDate(c.last_activity_at.slice(0, 10)) : t('adm.never')} icon={CalendarPlus} tone="slate" />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section className="card space-y-3">
           <h2 className="font-semibold text-ink">{t('adm.owner')}</h2>
           {c.owner && (

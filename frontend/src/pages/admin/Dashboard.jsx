@@ -100,7 +100,7 @@ export default function Dashboard() {
         <StatCard label={t('adm.stat.customers')} value={customers} icon={Users} tone="purple" />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Revenue chart */}
         <section className="card lg:col-span-2">
           <div className="mb-4 flex items-center justify-between gap-3">
@@ -143,7 +143,7 @@ export default function Dashboard() {
                   </span>
                   <div className="min-w-0 flex-1">
                     {p.company ? (
-                      <Link to={`/admin/companies/${p.company.id}`} className="block truncate text-sm font-medium text-ink hover:text-brand-700">
+                      <Link to={`/admin/companies/${p.company.id}`} className="block truncate text-sm font-medium text-ink hover:text-brand-700" title={p.company.name}>
                         {p.company.name}
                       </Link>
                     ) : (
@@ -159,7 +159,7 @@ export default function Dashboard() {
         </section>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Plans ending soon: time to collect payment */}
         <section className="card p-0!">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
@@ -178,7 +178,7 @@ export default function Dashboard() {
                 <li key={c.id} className="flex items-center gap-3 px-4 py-3">
                   <CompanyAvatar company={c} size="h-9 w-9" text="text-sm" />
                   <Link to={`/admin/companies/${c.id}`} className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium text-ink">{c.name_mr || c.name}</div>
+                    <div className="truncate text-sm font-medium text-ink" title={c.name_mr || c.name}>{c.name_mr || c.name}</div>
                     <div className="text-xs text-muted">{fmtDate(c.expires_at)}</div>
                   </Link>
                   <PlanPill company={c} />
@@ -210,7 +210,7 @@ export default function Dashboard() {
                   <Link to={`/admin/companies/${c.id}`} className="flex items-center gap-3 px-4 py-3 transition hover:bg-surface-2">
                     <CompanyAvatar company={c} size="h-9 w-9" text="text-sm" />
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium text-ink">{c.name_mr || c.name}</div>
+                      <div className="truncate text-sm font-medium text-ink" title={c.name_mr || c.name}>{c.name_mr || c.name}</div>
                       <div className="text-xs text-muted">
                         {t('adm.created')}: {fmtDate(c.created_at)} · {c.customers} {t('adm.customers')}
                       </div>
