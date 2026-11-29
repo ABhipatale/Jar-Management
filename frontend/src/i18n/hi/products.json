@@ -65,5 +65,20 @@
   "prod.repDamagedBottles": "खराब बोतलें",
   "prod.repLostBottles": "खोई हुई बोतलें",
   "prod.repJarSales": "जार बिक्री",
-  "prod.repBottleSales": "बोतल बिक्री"
+  "prod.repBottleSales": "बोतल बिक्री",
+  "jars.b.add": "नई बोतलें जोड़ें",
+  "jars.b.damaged": "खराब बोतलें दर्ज करें",
+  "jars.b.lost": "खोई हुई बोतलें दर्ज करें",
+  "jars.b.repaired": "खराब बोतलें ठीक हुईं",
+  "jars.b.found": "खोई बोतलें मिल गईं",
+  "jars.b.updated": "बोतल अपडेट हो गई.",
+  "jars.b.subtitle": "बोतल स्टॉक",
+  "jars.b.availableLabel": "उपलब्ध बोतलें (दुकान में)",
+  "jars.b.totalJars": "कुल बोतलें",
+  "jars.b.whoHasLbl": "किस ग्राहक के पास कितनी बोतलें हैं?",
+  "jars.b.numbers": "बोतल नंबर",
+  "jars.b.showingFirst": "कुल {total} में से पहली {n} बोतलें दिखाई गई हैं.",
+  "jars.b.howMany": "कितनी बोतलें?",
+  "jars.b.startHint1": "शुरू में दुकान के पास कितनी बोतलें हैं, वो जोड़ें. नीचे",
+  "jars.b.countHint1": "बोतलें गिनती से गिनी जाती हैं. हर बोतल को नंबर से पहचानने के लिए सेटिंग्स में"
 }

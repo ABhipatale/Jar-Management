@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, CalendarClock, CalendarDays, CheckCircle2, MessageCircle, Pencil, Phone, Plus, StickyNote, Truck, User, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CalendarClock, CalendarDays, CheckCircle2, MessageCircle, Pencil, Phone, Plus, Search, StickyNote, Truck, User, X, XCircle } from 'lucide-react';
 import api, { errorMessage } from '../api/client';
 import CustomerPicker from '../components/CustomerPicker';
 import { Empty, ErrorBox, Field, Loader, Modal, PageHeader, Stepper } from '../components/ui';
@@ -10,7 +10,7 @@ import { t } from '../i18n';
 import { addDays, fmtDate, fmtLongDate, today } from '../lib/format';
 import { BOTTLE, countText, customerProducts, features } from '../lib/products';
 import { refreshBell } from '../lib/push';
-import { useApi } from '../lib/useApi';
+import { useApi, useDebounced } from '../lib/useApi';
 import { messages, openWhatsApp } from '../lib/whatsapp';
 
 /**
@@ -28,7 +28,15 @@ const bookingItems = (b) =>
 export default function Bookings() {
   const { settings } = useSettings();
   const { toast, confirm, alert } = useUi();
-  const { data, loading, error, reload } = useApi('/bookings');
+  // Find bookings: by customer name / mobile, delivery date (from – to) and status.
+  const [search, setSearch] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [status, setStatus] = useState('');
+  const q = useDebounced(search);
+  const filtered = Boolean(search.trim() || from || to || status);
+  const clearFilters = () => { setSearch(''); setFrom(''); setTo(''); setStatus(''); };
+  const { data, loading, error, reload } = useApi('/bookings', { search: q.trim() || undefined, from: from || undefined, to: to || undefined, status: status || undefined });
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
 
@@ -64,10 +72,58 @@ export default function Bookings() {
         <Plus size={20} /> {t('book.ui.new')}
       </button>
 
+      {/* Filters */}
+      <section className="card space-y-3 !p-3.5">
+        <div className="relative">
+          <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+          <input
+            className="input pl-10 pr-10"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t('book.f.search')}
+            aria-label={t('book.f.search')}
+          />
+          {search && (
+            <button type="button" className="icon-btn absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2" onClick={() => setSearch('')} aria-label={t('book.f.clear')}>
+              <X size={16} />
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label={t('book.f.from')}>
+            <input type="date" className="input" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
+          </Field>
+          <Field label={t('book.f.to')}>
+            <input type="date" className="input" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+          </Field>
+        </div>
+        <div className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1">
+          {[['', t('book.f.all')], ['booked', t('book.f.pending')], ['delivered', t('book.f.delivered')], ['cancelled', t('book.f.cancelled')]].map(([v, label]) => (
+            <button key={v || 'all'} type="button" className={`chip ${status === v ? 'chip-active' : ''}`} onClick={() => setStatus(v)} aria-pressed={status === v}>
+              {label}
+            </button>
+          ))}
+          {filtered && (
+            <button type="button" className="btn-ghost btn-sm ml-auto shrink-0 text-red-600" onClick={clearFilters}>
+              <X size={15} /> {t('book.f.clear')}
+            </button>
+          )}
+        </div>
+      </section>
+
       {error && <ErrorBox message={error} onRetry={reload} />}
       {loading && !data && <Loader />}
 
-      {data && data.open.length === 0 && (
+      {data && filtered && data.open.length === 0 && data.closed.length === 0 && (
+        <Empty icon={Search} title={t('book.f.none')}>
+          <button type="button" className="btn-light btn-sm" onClick={clearFilters}>
+            <X size={15} /> {t('book.f.clear')}
+          </button>
+        </Empty>
+      )}
+
+      {data && !filtered && data.open.length === 0 && (
         <Empty
           icon={CalendarClock}
           title={t('book.none')}

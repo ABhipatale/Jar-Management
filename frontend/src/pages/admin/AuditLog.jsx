@@ -63,7 +63,7 @@ export default function AuditLog() {
                         <div className="flex flex-wrap items-baseline gap-x-2">
                           <span className="text-sm font-medium text-ink">{t(`adm.act.${r.action}`)}</span>
                           {r.company && (
-                            <Link to={`/admin/companies/${r.company.id}`} className="truncate text-sm font-medium text-brand-700 hover:underline">
+                            <Link to={`/admin/companies/${r.company.id}`} className="min-w-0 max-w-full truncate text-sm font-medium text-brand-700 hover:underline" title={r.company.name}>
                               {r.company.name}
                             </Link>
                           )}

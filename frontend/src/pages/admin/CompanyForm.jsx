@@ -84,7 +84,7 @@ export default function CompanyForm() {
 
       <section className="card space-y-4">
         <h2 className="font-semibold text-ink">{t('adm.section.company')}</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label={t('adm.f.name')}>
             <input className="input" value={form.name} onChange={set('name')} required maxLength={120} />
           </Field>
@@ -111,7 +111,7 @@ export default function CompanyForm() {
       <section className="card space-y-4">
           <h2 className="font-semibold text-ink">{t('adm.section.owner')}</h2>
           {editing && <p className="-mt-2 text-xs text-muted">{t('adm.ownerEditHint')}</p>}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label={t('adm.f.ownerName')}>
               <input className="input" value={form.owner_name} onChange={set('owner_name')} required maxLength={120} />
             </Field>
@@ -132,7 +132,7 @@ export default function CompanyForm() {
       <section className="card space-y-4">
         <h2 className="font-semibold text-ink">{t('adm.section.plan')}</h2>
         {!editing && (
-          <div className="grid gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label={t('adm.pay.title')}>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label={t('adm.pay.title')}>
             {[
               { v: 'pending', icon: Clock, title: t('adm.pay.pending'), hint: t('adm.pay.pendingHint') },
               { v: 'paid', icon: BadgeCheck, title: t('adm.pay.paid'), hint: t('adm.pay.paidHint') },
@@ -160,7 +160,7 @@ export default function CompanyForm() {
           </div>
         )}
         {(editing || form.payment === 'paid') && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label={t('adm.f.plan')}>
             <select className="input" value={form.plan_id} onChange={set('plan_id')}>
               <option value="">—</option>
@@ -189,7 +189,7 @@ export default function CompanyForm() {
             </label>
             <p className="text-xs text-muted">{form.plan_id ? t('adm.off.hint') : t('adm.off.pickPlan')}</p>
             {offline && form.plan_id && (
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label={t('adm.off.amount')}>
                   <input className="input" type="number" min="0" step="0.01" inputMode="decimal" required value={offline.amount} onChange={(e) => setOffline({ ...offline, amount: e.target.value })} />
                 </Field>

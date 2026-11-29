@@ -15,9 +15,17 @@ class BookingController extends Controller
 {
     public function __construct(private BookingService $bookings) {}
 
-    public function index()
+    /** ?search= (customer name / mobile), ?from= & ?to= (delivery date), ?status=booked|delivered|cancelled */
+    public function index(Request $request)
     {
-        return response()->json($this->bookings->list());
+        $f = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'status' => ['nullable', 'in:booked,delivered,cancelled'],
+        ]);
+
+        return response()->json($this->bookings->list($f));
     }
 
     /** Today's undelivered bookings (dashboard banner). */

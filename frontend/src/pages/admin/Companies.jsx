@@ -81,7 +81,7 @@ export default function Companies() {
           {search || status ? t('adm.emptyFiltered') : t('adm.empty')}
         </Empty>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((c) => (
             <li key={c.id}>
               <Link
@@ -91,7 +91,7 @@ export default function Companies() {
                 <div className="flex items-start gap-3">
                   <CompanyAvatar company={c} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-semibold text-ink">{c.name_mr || c.name}</div>
+                    <div className="truncate font-semibold text-ink" title={c.name_mr || c.name}>{c.name_mr || c.name}</div>
                     <div className="truncate text-sm text-muted">{c.owner?.name || `/${c.slug}`}</div>
                   </div>
                   <ChevronRight size={18} className="mt-1 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-brand-700" aria-hidden="true" />
