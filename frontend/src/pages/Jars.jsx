@@ -13,11 +13,11 @@ import { BOTTLE, JAR, features, productName } from '../lib/products';
 import { useApi } from '../lib/useApi';
 
 const ACTIONS = {
-  add: { title: t('jars.add'), icon: PackagePlus, btn: 'btn-primary', tint: 'bg-brand-50 text-brand-700' },
-  damaged: { title: t('jars.damaged'), icon: AlertTriangle, btn: 'btn-danger', tint: 'bg-red-50 text-red-600' },
-  lost: { title: t('jars.lost'), icon: CircleHelp, btn: 'btn-danger', tint: 'bg-amber-50 text-amber-700' },
-  repaired: { title: t('jars.repaired'), icon: Wrench, btn: 'btn-primary', tint: 'bg-emerald-50 text-emerald-700' },
-  found: { title: t('jars.found'), icon: SearchCheck, btn: 'btn-primary', tint: 'bg-sky-50 text-sky-700' },
+  add: { icon: PackagePlus, btn: 'btn-primary', tint: 'bg-brand-50 text-brand-700' },
+  damaged: { icon: AlertTriangle, btn: 'btn-danger', tint: 'bg-red-50 text-red-600' },
+  lost: { icon: CircleHelp, btn: 'btn-danger', tint: 'bg-amber-50 text-amber-700' },
+  repaired: { icon: Wrench, btn: 'btn-primary', tint: 'bg-emerald-50 text-emerald-700' },
+  found: { icon: SearchCheck, btn: 'btn-primary', tint: 'bg-sky-50 text-sky-700' },
 };
 
 const STATUSES = ['available', 'with_customer', 'returned', 'damaged', 'lost'];
@@ -32,6 +32,8 @@ export default function Jars() {
   const bottles = features(settings).bottles;
   const [product, setProduct] = useState(JAR);
   const productParam = bottles && product === BOTTLE ? BOTTLE : undefined;
+  // Bottle tab: the same screen, worded for bottles ("नवीन बाटल्या जोडा", "एकूण बाटल्या" …).
+  const jt = (key, vars) => t(productParam ? `jars.b.${key}` : `jars.${key}`, vars);
   const { data, loading, error, reload } = useApi('/jars', { status: statusFilter || undefined, product: productParam });
   const [action, setAction] = useState(null);
   const [qty, setQty] = useState('1');
@@ -65,7 +67,7 @@ export default function Jars() {
     setBusy(true);
     try {
       await api.put(`/jars/${editJar.id}`, { status: editJar.status, customer_id: editJar.customer_id || null });
-      toast(t('jars.updated'));
+      toast(jt('updated'));
       setEditJar(null);
       reload();
     } catch (err) {
@@ -77,7 +79,7 @@ export default function Jars() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title={t('jars.title')} subtitle={t('jars.subtitle')} />
+      <PageHeader title={t('jars.title')} subtitle={jt('subtitle')} />
 
       {bottles && (
         <Segmented
@@ -100,9 +102,9 @@ export default function Jars() {
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <div className="col-span-2 lg:col-span-4">
-              <StatCard label={t('jars.availableLabel')} value={s.available_jars} icon={CircleCheck} tone="green" sub={t('jars.availableSub')} />
+              <StatCard label={jt('availableLabel')} value={s.available_jars} icon={CircleCheck} tone="green" sub={t('jars.availableSub')} />
             </div>
-            <StatCard label={t('jars.totalJars')} value={s.total_jars} icon={Droplets} tone="slate" />
+            <StatCard label={jt('totalJars')} value={s.total_jars} icon={Droplets} tone="slate" />
             <StatCard label={t('jars.withCustomers')} value={s.customer_jars} icon={House} tone="blue" to="/reports/jar-status" />
             <StatCard label={t('jars.damagedStat')} value={s.damaged_jars} icon={AlertTriangle} tone="red" />
             <StatCard label={t('jars.lostStat')} value={s.lost_jars} icon={CircleHelp} tone="amber" />
@@ -112,7 +114,7 @@ export default function Jars() {
             <div className="flex items-start gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-800 ring-1 ring-inset ring-amber-200">
               <Info size={18} className="mt-0.5 shrink-0" />
               <p className="leading-relaxed">
-                {t('jars.startHint1')} <b className="font-semibold">{t('jars.add')}</b> {t('jars.startHint2')}
+                {jt('startHint1')} <b className="font-semibold">{jt('add')}</b> {t('jars.startHint2')}
               </p>
             </div>
           )}
@@ -146,7 +148,7 @@ export default function Jars() {
                   <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${k === 'add' ? 'bg-white/15 text-white' : a.tint}`}>
                     <a.icon size={17} />
                   </span>
-                  <span className="min-w-0 leading-snug">{a.title}</span>
+                  <span className="min-w-0 leading-snug">{jt(k)}</span>
                 </button>
               ))}
             </div>
@@ -156,13 +158,13 @@ export default function Jars() {
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700">
               <House size={18} />
             </span>
-            <span className="flex-1 font-medium text-ink">{t('jars.whoHasLbl')}</span>
+            <span className="flex-1 font-medium text-ink">{jt('whoHasLbl')}</span>
             <ChevronRight size={18} className="text-muted" />
           </Link>
 
           {tracking ? (
             <section className="card space-y-3">
-              <h2 className="font-semibold text-ink">{t('jars.numbers')}</h2>
+              <h2 className="font-semibold text-ink">{jt('numbers')}</h2>
               <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
                 {['', ...STATUSES].map((st) => (
                   <button key={st} className={`chip ${statusFilter === st ? 'chip-active' : ''}`} onClick={() => setStatusFilter(st)}>
@@ -188,11 +190,11 @@ export default function Jars() {
                   </button>
                 ))}
               </div>
-              {data.jars.last_page > 1 && <p className="text-xs text-muted">{t('jars.showingFirst', { n: data.jars.data.length, total: data.jars.total })}</p>}
+              {data.jars.last_page > 1 && <p className="text-xs text-muted">{jt('showingFirst', { n: data.jars.data.length, total: data.jars.total })}</p>}
             </section>
           ) : (
             <p className="text-center text-sm text-muted">
-              {t('jars.countHint1')}{' '}
+              {jt('countHint1')}{' '}
               <Link to="/settings" className="font-semibold text-brand-700 hover:underline">
                 {t('jars.countHintLink')}
               </Link>{' '}
@@ -203,9 +205,9 @@ export default function Jars() {
       )}
 
       {action && (
-        <Modal title={bottles ? `${ACTIONS[action].title} · ${productName(product)}` : ACTIONS[action].title} onClose={() => setAction(null)}>
+        <Modal title={jt(action)} onClose={() => setAction(null)}>
           <div className="space-y-4">
-            <Field group label={t('jars.howMany')}>
+            <Field group label={jt('howMany')}>
               <Stepper value={qty} onChange={(v) => setQty(String(v))} min={1} />
             </Field>
             {action !== 'add' && (

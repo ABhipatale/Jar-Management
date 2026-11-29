@@ -77,12 +77,35 @@ class BookingService
     }
 
     /** Open bookings (overdue + today + future) and the last delivered/cancelled ones. */
-    public function list(): array
+    /**
+     * Open bookings and recent delivered / cancelled ones.
+     * Optional filters: search (customer name or mobile), from / to (delivery date), status.
+     *
+     * @param  array{search?:string|null, from?:string|null, to?:string|null, status?:string|null}  $f
+     */
+    public function list(array $f = []): array
     {
-        $open = Booking::with('customer:id,name,mobile')->where('status', 'booked')
-            ->orderBy('delivery_date')->orderBy('id')->get();
-        $closed = Booking::with('customer:id,name,mobile')->whereIn('status', ['delivered', 'cancelled'])
-            ->orderByDesc('updated_at')->limit(30)->get();
+        $search = trim((string) ($f['search'] ?? ''));
+        $status = (string) ($f['status'] ?? '');
+        $filtered = $search !== '' || ! empty($f['from']) || ! empty($f['to']) || $status !== '';
+
+        $base = fn () => Booking::with('customer:id,name,mobile')
+            ->when($f['from'] ?? null, fn ($q, $v) => $q->where('delivery_date', '>=', $v))
+            ->when($f['to'] ?? null, fn ($q, $v) => $q->where('delivery_date', '<=', $v))
+            ->when($search !== '', fn ($q) => $q->whereHas('customer', fn ($c) => $c
+                ->whereRaw('LOWER(name) LIKE ?', ['%'.mb_strtolower($search).'%'])
+                ->orWhere('mobile', 'like', '%'.preg_replace('/\s+/', '', $search).'%')));
+
+        $open = in_array($status, ['', 'booked'], true)
+            ? $base()->where('status', 'booked')->orderBy('delivery_date')->orderBy('id')->get()
+            : collect();
+        $closed = $status === 'booked'
+            ? collect()
+            : $base()->whereIn('status', $status === '' ? ['delivered', 'cancelled'] : [$status])
+                // Searching looks further back (200, newest delivery date first); the plain list shows the last 30.
+                ->when($filtered, fn ($q) => $q->orderByDesc('delivery_date')->orderByDesc('id')->limit(200),
+                    fn ($q) => $q->orderByDesc('updated_at')->limit(30))
+                ->get();
 
         return [
             'open' => $open->map(fn ($b) => $this->present($b))->all(),

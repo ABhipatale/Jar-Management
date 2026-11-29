@@ -1,6 +1,15 @@
 // Daily entry, payments, jar entries, jars, expenses and settings screens.
 export default {
   mr: {
+    'book.f.search': 'ग्राहकाचे नाव किंवा मोबाईलने शोधा',
+    'book.f.from': 'तारखेपासून',
+    'book.f.to': 'तारखेपर्यंत',
+    'book.f.all': 'सर्व',
+    'book.f.pending': 'बाकी',
+    'book.f.delivered': 'दिलेले',
+    'book.f.cancelled': 'रद्द',
+    'book.f.clear': 'फिल्टर काढा',
+    'book.f.none': 'या शोधात एकही बुकिंग सापडली नाही.',
     'book.title': 'बुकिंग',
     'book.subtitle': 'आगाऊ जार बुकिंग',
     'book.quick': 'आगाऊ बुकिंग',
@@ -357,6 +366,15 @@ export default {
     'exp.addTitle': 'नवीन खर्च',
   },
   en: {
+    'book.f.search': 'Search by customer name or mobile',
+    'book.f.from': 'From date',
+    'book.f.to': 'To date',
+    'book.f.all': 'All',
+    'book.f.pending': 'Pending',
+    'book.f.delivered': 'Delivered',
+    'book.f.cancelled': 'Cancelled',
+    'book.f.clear': 'Clear filters',
+    'book.f.none': 'No bookings match this search.',
     'book.title': 'Bookings',
     'book.subtitle': 'Advance jar bookings',
     'book.quick': 'Advance booking',
