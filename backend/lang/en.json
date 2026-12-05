@@ -150,5 +150,11 @@
     "दुकानात फक्त :available बाटल्या उपलब्ध आहेत.": "Only :available bottles are available in the shop.",
     "फक्त :count बाटल्या :status म्हणून नोंदवता येतील.": "Only :count bottles can be marked as :status.",
     "किमान एक जार किंवा बाटली टाका.": "Enter at least one jar or bottle.",
-    ":n बाटल्या": ":n bottles"
+    ":n बाटल्या": ":n bottles",
+    "तुमचे पेमेंट मिळाले आहे, आम्ही ते तपासत आहोत. प्लॅन लवकरच सुरू होईल; गरज असल्यास सपोर्टशी संपर्क करा.": "We received your payment and are checking it. Your plan will start soon; contact support if needed.",
+    "पेमेंट सापडले, प्लॅन :date पर्यंत वाढवला.": "Payment found; plan extended to :date.",
+    "पेमेंटमध्ये काहीतरी वेगळे आहे — खालील नोंद पहा.": "Something about this payment is unusual — see the note below.",
+    "भरलेले पण न जोडलेले पेमेंट सापडले नाही.": "No paid-but-unapplied payment found.",
+    "नोंद पूर्ण म्हणून बंद केली.": "Review item marked as resolved.",
+    "तुमचे आधीचे :earlier पेमेंट मिळाले आणि प्लॅन :date पर्यंत वाढवला आहे. हवा असल्यास :chosen प्लॅनही घेऊ शकता.": "An earlier :earlier payment was received and your plan is active until :date. You can also buy :chosen if you want."
 }

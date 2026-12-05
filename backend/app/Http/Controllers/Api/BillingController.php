@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\BillingOrder;
 use App\Models\BillingPayment;
 use App\Models\Plan;
 use App\Services\BillingService;
@@ -31,6 +32,9 @@ class BillingController extends Controller
                 'expired' => $company->isExpired(),
                 'awaiting_payment' => $company->awaitingFirstPayment(),
             ],
+            // A payment of ours that support has to look at (wrong amount, second payment...).
+            'payment_review' => BillingOrder::whereNotNull('review_note')->where('status', '!=', 'paid')
+                ->where('created_at', '>=', now()->subDays(30))->exists(),
             'plans' => Plan::where('is_active', true)->orderBy('sort_order')->orderBy('price')->get()
                 ->map(fn (Plan $p) => $p->only('id', 'name', 'name_mr', 'price', 'interval', 'description', 'description_mr')),
             'payments' => BillingPayment::with('plan:id,name,name_mr')->latest('id')->limit(24)->get()
@@ -39,6 +43,8 @@ class BillingController extends Controller
                     'date' => $p->created_at->toDateString(),
                     'plan' => $p->plan?->name,
                     'amount' => $p->amount,
+                    'refunded_amount' => $p->refunded_amount,
+                    'status' => $p->status,
                     'period_end' => $p->period_end?->toDateString(),
                 ]),
         ]);
@@ -61,16 +67,34 @@ class BillingController extends Controller
         $company = $this->billing->verify($data['razorpay_payment_id'], $data['razorpay_order_id'], $data['razorpay_signature']);
 
         return response()->json([
-            'message' => __('पेमेंट यशस्वी! तुमचा प्लॅन :date पर्यंत सुरू आहे.', ['date' => $company->expires_at->format('d/m/Y')]),
+            'result' => 'activated',
+            'message' => $this->billing->paidMessage($company),
             'expires_at' => $company->expires_at->toDateString(),
         ]);
     }
 
-    /** Razorpay → us (no login). Wrong signature = 400 so a forged call does nothing. */
+    /**
+     * "Did my payment go through?" — asks Razorpay about this company's recent unpaid orders.
+     * Called silently when the plans screen opens / comes back into view, and after a failed confirm.
+     * result: activated | needs_review | pending | none
+     */
+    public function check()
+    {
+        $r = $this->billing->checkCompany();
+        $company = $r['company'];
+
+        return response()->json([
+            'result' => $r['result'],
+            'message' => $company ? $this->billing->paidMessage($company) : null,
+            'expires_at' => $company?->expires_at?->toDateString(),
+        ]);
+    }
+
+    /** Razorpay → us (no login). 400 = bad signature, 409 = still processing (retry later), 200 = done. */
     public function webhook(Request $request)
     {
-        $ok = $this->billing->webhook($request->getContent(), $request->header('X-Razorpay-Signature'));
+        $status = $this->billing->webhook($request->getContent(), $request->header('X-Razorpay-Signature'), $request->header('X-Razorpay-Event-Id'));
 
-        return response()->json(['ok' => $ok], $ok ? 200 : 400);
+        return response()->json(['ok' => $status === 200], $status);
     }
 }

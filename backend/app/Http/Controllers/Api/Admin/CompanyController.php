@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Controller;
 use App\Models\AdminAuditLog;
+use App\Models\BillingOrder;
 use App\Models\BillingPayment;
 use App\Models\Company;
 use App\Models\CompanyAsset;
@@ -13,6 +14,7 @@ use App\Models\JarTransaction;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\BalanceService;
+use App\Services\BillingService;
 use App\Services\BrandingService;
 use App\Services\CompanyService;
 use App\Services\IconService;
@@ -72,8 +74,9 @@ class CompanyController extends Controller
     {
         $payments = BillingPayment::withoutGlobalScope('company');
         $start = now()->startOfMonth()->subMonths(5);
-        $byMonth = (clone $payments)->where('created_at', '>=', $start)->get(['amount', 'created_at'])
-            ->groupBy(fn (BillingPayment $p) => $p->created_at->format('Y-m'))->map->sum('amount');
+        $byMonth = (clone $payments)->where('created_at', '>=', $start)->get(['amount', 'refunded_amount', 'created_at'])
+            ->groupBy(fn (BillingPayment $p) => $p->created_at->format('Y-m'))
+            ->map(fn ($ps) => $ps->sum(fn (BillingPayment $p) => $p->amount - $p->refunded_amount)); // net of refunds
 
         $months = collect(range(0, 5))->map(function (int $i) use ($start, $byMonth) {
             $m = $start->copy()->addMonths($i);
@@ -83,7 +86,7 @@ class CompanyController extends Controller
 
         return response()->json([
             'revenue' => [
-                'total' => (float) (clone $payments)->sum('amount'),
+                'total' => (float) (clone $payments)->sum('amount') - (float) (clone $payments)->sum('refunded_amount'),
                 'this_month' => $months->last()['amount'],
                 'last_month' => $months[4]['amount'],
                 'payments' => (clone $payments)->count(),
@@ -95,6 +98,7 @@ class CompanyController extends Controller
                     'id' => $p->id,
                     'date' => $p->created_at->toDateString(),
                     'amount' => $p->amount,
+                    'refunded_amount' => $p->refunded_amount,
                     'plan' => $p->plan?->name,
                     'mode' => $p->mode,
                     'company' => $p->company ? ['id' => $p->company->id, 'name' => $p->company->name_mr ?: $p->company->name] : null,
@@ -128,7 +132,7 @@ class CompanyController extends Controller
         } elseif (! empty($data['plan_id']) && empty($data['expires_at'])) {
             // Paid for a plan, no end date given: one period from today.
             $plan = Plan::findOrFail($data['plan_id']);
-            $data['expires_at'] = $plan->interval === 'year' ? now()->startOfDay()->addYear() : now()->startOfDay()->addMonth();
+            $data['expires_at'] = $plan->interval === 'year' ? now()->startOfDay()->addYearNoOverflow() : now()->startOfDay()->addMonthNoOverflow();
         }
         $offline = ($data['payment'] ?? 'paid') === 'paid' ? ($data['offline_payment'] ?? null) : null;
         unset($data['payment'], $data['offline_payment']);
@@ -173,7 +177,7 @@ class CompanyController extends Controller
         if ($offline && ! empty($data['plan_id']) && empty($data['expires_at'])) {
             $plan = Plan::findOrFail($data['plan_id']);
             $from = $company->expires_at && $company->expires_at->isFuture() ? $company->expires_at->copy()->startOfDay() : now()->startOfDay();
-            $data['expires_at'] = $plan->interval === 'year' ? $from->addYear() : $from->addMonth();
+            $data['expires_at'] = $plan->interval === 'year' ? $from->addYearNoOverflow() : $from->addMonthNoOverflow();
         }
 
         if (array_key_exists('slug', $data)) {
@@ -191,6 +195,37 @@ class CompanyController extends Controller
         }
 
         return response()->json(['message' => __('कंपनी बदलली.'), 'data' => $this->detail($company)]);
+    }
+
+    /** "Check with Razorpay": settle any paid-but-not-activated order of this company now. */
+    public function billingCheck(Request $request, Company $company, BillingService $billing)
+    {
+        $r = CurrentCompany::run($company, fn () => $billing->checkCompany(force: true, timeout: 4));
+        $this->audit($request, $company, 'company.billing_checked', ['result' => $r['result']]);
+
+        return response()->json([
+            'result' => $r['result'],
+            'message' => match ($r['result']) {
+                'activated' => __('पेमेंट सापडले, प्लॅन :date पर्यंत वाढवला.', ['date' => $r['company']->expires_at->format('d/m/Y')]),
+                'needs_review' => __('पेमेंटमध्ये काहीतरी वेगळे आहे — खालील नोंद पहा.'),
+                default => __('भरलेले पण न जोडलेले पेमेंट सापडले नाही.'),
+            },
+            'data' => $this->detail($company),
+        ]);
+    }
+
+    /** Mark a flagged Razorpay order as resolved by support: clear the note and close an unpaid order. */
+    public function resolveBillingOrder(Request $request, Company $company, int $order)
+    {
+        $row = BillingOrder::withoutGlobalScope('company')->where('company_id', $company->id)->findOrFail($order);
+        $update = ['review_note' => null, 'unverified' => false];
+        if (! in_array($row->status, ['paid', 'refunded'], true)) {
+            $update['status'] = 'closed';
+        }
+        $row->forceFill($update)->save();
+        $this->audit($request, $company, 'company.billing_resolved', ['order_id' => $row->razorpay_order_id]);
+
+        return response()->json(['message' => __('नोंद पूर्ण म्हणून बंद केली.'), 'data' => $this->detail($company)]);
     }
 
     public function suspend(Request $request, Company $company)
@@ -396,10 +431,24 @@ class CompanyController extends Controller
                     'plan' => $p->plan?->name,
                     'amount' => $p->amount,
                     'razorpay_payment_id' => $p->razorpay_payment_id,
+                    'refunded_amount' => $p->refunded_amount,
+                    'status' => $p->status,
                     'mode' => $p->mode,
                     'method' => $p->method,
                     'note' => $p->note,
                     'period_end' => $p->period_end?->toDateString(),
+                ]),
+            // Razorpay orders support should look at (wrong amount, second payment, activated unverified...).
+            'payment_reviews' => BillingOrder::withoutGlobalScope('company')->where('company_id', $company->id)
+                ->whereNotNull('review_note')->latest('id')->limit(10)->get()
+                ->map(fn (BillingOrder $o) => [
+                    'id' => $o->id,
+                    'date' => $o->created_at->toDateString(),
+                    'order_id' => $o->razorpay_order_id,
+                    'payment_id' => $o->razorpay_payment_id,
+                    'amount' => $o->amount,
+                    'status' => $o->status,
+                    'note' => $o->review_note,
                 ]),
         ]);
     }

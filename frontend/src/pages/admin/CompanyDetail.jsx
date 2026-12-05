@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { CalendarPlus, Clock, Droplets, ImagePlus, KeyRound, Landmark, LogIn, Mail, Pause, Pencil, Phone, Play, Trash2, Truck, Users } from 'lucide-react';
+import { AlertTriangle, CalendarPlus, Check, Clock, Droplets, ImagePlus, KeyRound, Landmark, LogIn, Mail, Pause, Pencil, Phone, Play, RefreshCw, Trash2, Truck, Users } from 'lucide-react';
 import api, { errorMessage } from '../../api/client';
 import defaultLogo from '../../assets/logo.png';
 import { ErrorBox, Field, Loader, MiniSpin, Modal, PageHeader, Segmented, StatCard, UploadOverlay } from '../../components/ui';
@@ -276,6 +276,44 @@ export default function CompanyDetail() {
         </section>
       </div>
 
+      {c.payment_reviews?.length > 0 && (
+        <section className="card !p-0 ring-amber-200">
+          <h2 className="flex items-center gap-2 border-b border-line px-4 py-3 font-semibold text-amber-800">
+            <AlertTriangle size={17} /> {t('adm.payReview')}
+          </h2>
+          <ul className="divide-y divide-line">
+            {c.payment_reviews.map((o) => (
+              <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium text-ink">{o.note}</div>
+                  <div className="truncate text-xs text-muted">
+                    {fmtDate(o.date)} · {o.order_id}
+                    {o.payment_id ? ` · ${o.payment_id}` : ''} · {o.status}
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="font-semibold tabular-nums text-ink">₹{o.amount}</span>
+                  <button
+                    type="button"
+                    className="btn-light !py-1.5 !text-xs"
+                    onClick={() => run(() => api.post(`/admin/companies/${id}/billing-orders/${o.id}/resolve`))}
+                    disabled={busy}
+                  >
+                    <Check size={14} /> {t('adm.resolvePay')}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="flex justify-end">
+        <button className="btn-light" onClick={() => run(() => api.post(`/admin/companies/${id}/billing-check`))} disabled={busy}>
+          <RefreshCw size={16} /> {t('adm.checkPay')}
+        </button>
+      </div>
+
       {c.payments?.length > 0 && (
         <section className="card !p-0">
           <h2 className="border-b border-line px-4 py-3 font-semibold text-ink">{t('bill.history')}</h2>
@@ -293,7 +331,14 @@ export default function CompanyDetail() {
                     {fmtDate(p.date)} · {t('bill.validTill', { date: fmtDate(p.period_end) })} · {p.mode === 'offline' ? [t(`adm.off.m.${p.method}`), p.note].filter(Boolean).join(' · ') : p.razorpay_payment_id}
                   </div>
                 </div>
-                <div className="font-semibold tabular-nums text-ink">₹{p.amount}</div>
+                <div className="text-right">
+                  <div className={`font-semibold tabular-nums ${p.status === 'refunded' ? 'text-muted line-through' : 'text-ink'}`}>₹{p.amount}</div>
+                  {p.refunded_amount > 0 && (
+                    <div className="text-xs font-semibold text-amber-700">
+                      {p.status === 'refunded' ? t('bill.refunded') : t('bill.refundedPart', { amount: `₹${p.refunded_amount}` })}
+                    </div>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

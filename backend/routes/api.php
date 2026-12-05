@@ -22,8 +22,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
-// Razorpay -> us: plan renewals and subscription changes (signature-checked, no login).
-Route::post('/billing/webhook', [BillingController::class, 'webhook']);
+// Razorpay -> us: payment / refund events for plan payments (signature-checked, no login).
+Route::post('/billing/webhook', [BillingController::class, 'webhook'])->middleware('throttle:300,1');
 
 // Public branding: the browser loads the manifest and icons without the app's login token.
 Route::get('/branding', [BrandingController::class, 'platform']);
@@ -58,6 +58,8 @@ Route::middleware(['auth:sanctum', 'super.admin'])->prefix('admin')->controller(
     Route::post('/companies/{company}/owner-password', 'resetOwnerPassword');
     Route::post('/companies/{company}/impersonate', 'impersonate');
     Route::post('/companies/{company}/logo', 'uploadLogo');
+    Route::post('/companies/{company}/billing-check', 'billingCheck');
+    Route::post('/companies/{company}/billing-orders/{order}/resolve', 'resolveBillingOrder');
     Route::delete('/companies/{company}/logo', 'removeLogo');
     Route::get('/audit', 'auditLog');
 });
@@ -123,8 +125,9 @@ Route::middleware(['auth:sanctum', 'company'])->group(function () {
 
     // Plan & payment. Named billing.*: these stay open after the plan expires, so it can be renewed.
     Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');
-    Route::post('/billing/order', [BillingController::class, 'order'])->name('billing.order');
-    Route::post('/billing/verify', [BillingController::class, 'verify'])->name('billing.verify');
+    Route::post('/billing/order', [BillingController::class, 'order'])->name('billing.order')->middleware('throttle:20,1');
+    Route::post('/billing/verify', [BillingController::class, 'verify'])->name('billing.verify')->middleware('throttle:30,1');
+    Route::post('/billing/check', [BillingController::class, 'check'])->name('billing.check')->middleware('throttle:30,1');
 
     Route::get('/settings', [SettingController::class, 'show']);
     Route::put('/settings', [SettingController::class, 'update']);
