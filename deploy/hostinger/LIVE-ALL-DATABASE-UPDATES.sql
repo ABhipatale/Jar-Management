@@ -97,4 +97,4 @@ WHERE NOT EXISTS (SELECT 1 FROM migrations WHERE migration = '2026_12_06_000001_
 --   SHOW COLUMNS FROM companies LIKE 'delivery_enabled';
 --   SHOW COLUMNS FROM customers LIKE 'delivery_user_id';
 --   SELECT migration FROM migrations WHERE migration IN
---     ('2026_11_15_000001_add_offline_fields_to_billing_payments','2026_11_17_000001_add_is_temporary_to_customers','2026_11_23_000001_create_invoices_table');
+--     ('2026_11_15_000001_add_offline_fields_to_billing_payments','2026_11_17_000001_add_is_temporary_to_customers','2026_11_23_000001_create_invoices_table','2026_12_06_000001_add_delivery_boy_support');
