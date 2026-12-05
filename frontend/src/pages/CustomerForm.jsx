@@ -6,6 +6,7 @@ import ContactButton from '../components/ContactButton';
 import DeliveryScheduleFields, { ROUTE_DEFAULTS, routeFromCustomer, routeProblem, routeToApi } from '../components/DeliveryScheduleFields';
 import { Field, Loader, PageHeader, Segmented } from '../components/ui';
 import { useSettings } from '../context/SettingsContext';
+import { useApi } from '../lib/useApi';
 import { useUi } from '../context/UiContext';
 import { t } from '../i18n';
 import { normalizeMobile } from '../lib/contacts';
@@ -44,6 +45,23 @@ function WithIcon({ icon: I, children }) {
   );
 }
 
+/** "Delivery boy" on the customer: who serves this customer (empty = any delivery boy). Shown when delivery logins are on. */
+function DeliveryBoyField({ value, onChange }) {
+  const { data } = useApi('/staff');
+  const boys = (data?.data || []).filter((b) => b.is_active || b.id === value);
+  if (boys.length === 0) return null;
+  return (
+    <Field label={t('dlv.cust.field')} hint={t('dlv.cust.hint')}>
+      <select className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}>
+        <option value="">{t('dlv.cust.anyone')}</option>
+        {boys.map((b) => (
+          <option key={b.id} value={b.id}>{b.name} · {b.mobile}</option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
 export default function CustomerForm() {
   const { id } = useParams();
   const editing = Boolean(id);
@@ -51,7 +69,7 @@ export default function CustomerForm() {
   const { toast, confirm } = useUi();
   const [params] = useSearchParams();
   // "Add as new customer" from a contact picked elsewhere pre-fills name + mobile.
-  const [form, setForm] = useState(() => ({ name: params.get('name') || '', mobile: params.get('mobile') || '', address: '', status: 'active', opening_balance: '', opening_jars: '', opening_bottles: '' }));
+  const [form, setForm] = useState(() => ({ name: params.get('name') || '', mobile: params.get('mobile') || '', address: '', delivery_user_id: null, status: 'active', opening_balance: '', opening_jars: '', opening_bottles: '' }));
   // What the customer takes and their special rates (the jar rate always; bottle / deposit only when switched on).
   const { settings } = useSettings();
   const feat = features(settings);
@@ -83,7 +101,7 @@ export default function CustomerForm() {
       .get(`/customers/${id}`)
       .then(({ data }) => {
         const c = data.data;
-        setForm({ name: c.name, mobile: c.mobile, address: c.address || '', status: c.status,
+        setForm({ name: c.name, mobile: c.mobile, address: c.address || '', delivery_user_id: c.delivery_user_id ?? null, status: c.status,
           opening_balance: c.opening_balance ? String(c.opening_balance) : '',
           opening_jars: c.opening_jars ? String(c.opening_jars) : '',
           opening_bottles: c.opening_bottles ? String(c.opening_bottles) : '',
@@ -230,6 +248,7 @@ export default function CustomerForm() {
           </div>
         )}
         {!temporary && (<>
+        {feat.delivery && <DeliveryBoyField value={form.delivery_user_id} onChange={(v) => setForm((f) => ({ ...f, delivery_user_id: v }))} />}
         <Field label={t('cust.address')} hint={t('cust.addressHint')}>
           <WithIcon icon={MapPin}>
             <textarea className="input pl-10" rows={2} value={form.address} onChange={set('address')} maxLength={500} />

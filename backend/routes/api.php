@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\RouteController;
 use App\Http\Controllers\Api\SettingController;
+use App\Http\Controllers\Api\StaffController;
 use App\Http\Controllers\PayController;
 use Illuminate\Support\Facades\Route;
 
@@ -66,7 +67,7 @@ Route::middleware(['auth:sanctum', 'super.admin'])->prefix('admin')->group(funct
 });
 
 // The business app: every query below only sees the user's own company.
-Route::middleware(['auth:sanctum', 'company'])->group(function () {
+Route::middleware(['auth:sanctum', 'company', 'role.access'])->group(function () {
     Route::get('/dashboard', DashboardController::class);
 
     Route::get('/customers/{customer}/ledger', [CustomerController::class, 'ledger']);
@@ -75,6 +76,13 @@ Route::middleware(['auth:sanctum', 'company'])->group(function () {
     // Invoice numbers on customer bills and manual bills.
     Route::get('/invoices/peek', [InvoiceController::class, 'peek']);
     Route::post('/invoices', [InvoiceController::class, 'store']);
+
+    // Delivery boys: the owner manages them; a delivery boy reads his own day.
+    Route::get('/staff', [StaffController::class, 'index']);
+    Route::post('/staff', [StaffController::class, 'store']);
+    Route::put('/staff/{staff}', [StaffController::class, 'update']);
+    Route::get('/staff/{staff}/summary', [StaffController::class, 'summary']);
+    Route::get('/delivery/summary', [StaffController::class, 'mine']);
 
     Route::get('/jars', [JarController::class, 'index']);
     Route::get('/jars/summary', [JarController::class, 'summary']);

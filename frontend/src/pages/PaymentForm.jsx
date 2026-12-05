@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowDownLeft, Banknote, CheckCircle2, CloudOff, Landmar
 import { errorMessage } from '../api/client';
 import CustomerPicker from '../components/CustomerPicker';
 import { Field, Icon, PageHeader, Segmented } from '../components/ui';
+import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { useUi } from '../context/UiContext';
 import { t } from '../i18n';
@@ -14,6 +15,7 @@ import { messages, openWhatsApp } from '../lib/whatsapp';
 export default function PaymentForm() {
   const [params] = useSearchParams();
   const { settings } = useSettings();
+  const { user } = useAuth();
   const { toast } = useUi();
 
   const [customerId, setCustomerId] = useState(params.get('customer') || '');
@@ -106,9 +108,11 @@ export default function PaymentForm() {
           >
             <Plus size={18} /> {t('pay.newPayment')}
           </button>
-          <Link to="/payments" className="btn-light">
-            <List size={18} /> {t('pay.allPayments')}
-          </Link>
+          {user?.role !== 'delivery' && (
+            <Link to="/payments" className="btn-light">
+              <List size={18} /> {t('pay.allPayments')}
+            </Link>
+          )}
         </div>
       </div>
     );

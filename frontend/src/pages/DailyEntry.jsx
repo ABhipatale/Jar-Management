@@ -29,6 +29,7 @@ import {
 import api, { errorMessage } from '../api/client';
 import CustomerPicker from '../components/CustomerPicker';
 import { Field, Icon, PageHeader, Segmented, Stepper } from '../components/ui';
+import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { useUi } from '../context/UiContext';
 import { t } from '../i18n';
@@ -71,6 +72,8 @@ const startQty = (settings, pref) => (bottleFirst(settings) && pref !== 'jar' ? 
 export default function DailyEntry() {
   const [params] = useSearchParams();
   const { settings } = useSettings();
+  const { user } = useAuth();
+  const isBoy = user?.role === 'delivery'; // a delivery boy cannot add stock or open customer bills
   const { toast, alert } = useUi();
   const navigate = useNavigate();
   const feat = features(settings);
@@ -82,7 +85,7 @@ export default function DailyEntry() {
       title: stock ? t('entry.notEnoughJars') : t('entry.cannotSave'),
       icon: stock ? <Droplets size={22} className="text-amber-700" /> : <AlertTriangle size={22} className="text-amber-700" />,
       message,
-      actionText: stock ? t('entry.addJars') : undefined,
+      actionText: stock && !isBoy ? t('entry.addJars') : undefined,
     });
     if (goAddJars) navigate('/jars');
   };
@@ -456,7 +459,7 @@ export default function DailyEntry() {
                       <b className="tabular-nums">{stockFor(p)}</b> {tx(p, 'word')}
                     </span>
                   ))}
-                {anyShort && (
+                {anyShort && !isBoy && (
                   <Link to="/jars" className="ml-2 inline-flex items-center gap-1 font-semibold underline underline-offset-2">
                     <Plus size={14} /> {t('entry.addJars')}
                   </Link>
@@ -716,6 +719,7 @@ function Section({ title, icon, children }) {
 
 function SavedCard({ result, settings, onNew, routeBack }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const isGive = result.transaction_type === 'given';
   const feat = features(settings);
   // Jar-only entries (and old app data) have no lines: one jar line.
@@ -822,7 +826,7 @@ function SavedCard({ result, settings, onNew, routeBack }) {
           <Wallet size={18} /> {t('entry.receivePayLbl')}
         </Link>
       )}
-      {!result.queued && (
+      {!result.queued && user?.role !== 'delivery' && (
         <Link to={`/customers/${result.customer_id}/bill?from=${result.transaction_date}&to=${result.transaction_date}`} className="btn-light w-full">
           <FileText size={18} /> {t('bill.title')}
         </Link>

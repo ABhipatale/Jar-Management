@@ -150,5 +150,11 @@
     "दुकानात फक्त :available बाटल्या उपलब्ध आहेत.": "Only :available bottles are available in the shop.",
     "फक्त :count बाटल्या :status म्हणून नोंदवता येतील.": "Only :count bottles can be marked as :status.",
     "किमान एक जार किंवा बाटली टाका.": "Enter at least one jar or bottle.",
-    ":n बाटल्या": ":n bottles"
+    ":n बाटल्या": ":n bottles",
+    "हे या लॉगिनसाठी उपलब्ध नाही.": "This is not available for your login.",
+    "डिलिव्हरी लॉगिन या कंपनीसाठी चालू नाही. कृपया मालकाशी संपर्क करा.": "Delivery logins are not switched on for this company. Please contact the owner.",
+    "डिलिव्हरी बॉय जोडला.": "Delivery boy added.",
+    "डिलिव्हरी बॉयची माहिती जतन झाली.": "Delivery boy details saved.",
+    "कृपया नाव टाका.": "Please enter the name.",
+    "पासवर्ड किमान 6 अक्षरांचा असावा.": "The password must be at least 6 characters."
 }

@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\JarTransaction;
 use App\Models\RouteStop;
 use App\Support\CurrentCompany;
+use App\Support\DeliveryScope;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -98,6 +99,7 @@ class RouteService
     {
         return DB::transaction(function () use ($session, $date, $customerId, $qty) {
             $customer = Customer::findOrFail($customerId);
+            DeliveryScope::authorizeCustomer($customer->id);
             $this->start($session, $date); // adding to a route that isn't started yet starts it
             $existing = RouteStop::where(['route_date' => $date, 'session' => $session, 'customer_id' => $customer->id])->first();
             if ($existing) {
@@ -239,7 +241,8 @@ class RouteService
     {
         $saved = RouteStop::where(['route_date' => $date, 'session' => $session])->orderBy('position')->orderBy('id')->get();
         if ($saved->isEmpty()) {
-            $due = $this->due($session, $date);
+            // A delivery boy's preview lists only the customers he may serve.
+            $due = $this->due($session, $date)->filter(fn ($c) => DeliveryScope::sees($c->delivery_user_id ? (int) $c->delivery_user_id : null))->values();
 
             return ['started' => false, 'rows' => $due->map(fn ($c, $i) => $this->row(null, $c, $session, $i + 1))->all()];
         }
@@ -252,6 +255,9 @@ class RouteService
         foreach ($saved as $stop) {
             if (! $c = $customers->get($stop->customer_id)) {
                 continue; // customer deleted since
+            }
+            if (! DeliveryScope::sees($c->delivery_user_id ? (int) $c->delivery_user_id : null)) {
+                continue; // another delivery boy's customer
             }
             $c->last_delivery = $last[$c->id] ?? null;
             $c->overdue_days = 0;

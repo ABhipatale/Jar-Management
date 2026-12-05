@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateJarTransactionRequest;
 use App\Models\JarTransaction;
 use App\Services\JarTransactionService;
 use App\Services\TemporaryCustomerService;
+use App\Support\DeliveryScope;
 use App\Support\Products;
 use Illuminate\Http\Request;
 
@@ -47,6 +48,7 @@ class JarTransactionController extends Controller
 
     public function store(JarTransactionRequest $request)
     {
+        DeliveryScope::authorizeCustomer((int) $request->input('customer_id'));
         [$tx, $created, $balance, $returned, $rows] = $this->service->create($request->validated(), $request->user()?->id);
         $tx->load('customer:id,name,mobile');
         // Loaded above, so the receipt still shows the name even if a settled temporary customer is removed now.

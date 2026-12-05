@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════════════════
---  EasyJar LIVE database — ALL updates in ONE file (2026-11-23)
+--  EasyJar LIVE database — ALL updates in ONE file (2026-12-06)
 --  Database: the LIVE one (u848097686_easyjar).  Server: MariaDB.
 --
 --  HOW TO RUN: hPanel → Databases → phpMyAdmin → click the LIVE database → SQL tab →
@@ -14,6 +14,7 @@
 --   1) 2026-11-15  Offline plan payments   → billing_payments: mode, method, note (+ optional razorpay id)
 --   2) 2026-11-17  Temporary customers     → customers.is_temporary, companies.temporary_enabled (both off / 0)
 --   3) 2026-11-23  Invoice numbers         → new table `invoices`  (B-2026-00001 ...)
+--   4) 2026-12-06  Delivery boy logins     → companies.delivery_enabled (off / 0), customers.delivery_user_id (empty)
 --   (Default payment cash/udhari and bottle priority are plain settings: no database change.)
 -- ════════════════════════════════════════════════════════════════════════════════════════
 
@@ -53,7 +54,23 @@ CREATE TABLE IF NOT EXISTS `invoices` (
   CONSTRAINT `invoices_customer_id_foreign` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 4) Tell Laravel these migrations are done (so a later `php artisan migrate` skips them) --
+-- 4) Delivery boy logins --------------------------------------------------------------
+ALTER TABLE companies
+  ADD COLUMN IF NOT EXISTS delivery_enabled TINYINT(1) NOT NULL DEFAULT 0 AFTER temporary_enabled;
+
+ALTER TABLE customers
+  ADD COLUMN IF NOT EXISTS delivery_user_id BIGINT UNSIGNED NULL AFTER status;
+
+SET @fk := (SELECT COUNT(*) FROM information_schema.table_constraints
+            WHERE constraint_schema = DATABASE() AND table_name = 'customers' AND constraint_name = 'customers_delivery_user_id_foreign');
+SET @sql := IF(@fk = 0,
+  'ALTER TABLE customers ADD CONSTRAINT customers_delivery_user_id_foreign FOREIGN KEY (delivery_user_id) REFERENCES users (id) ON DELETE SET NULL',
+  'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+-- 5) Tell Laravel these migrations are done (so a later `php artisan migrate` skips them) --
 SET @batch := (SELECT COALESCE(MAX(batch), 0) + 1 FROM migrations);
 
 INSERT INTO migrations (migration, batch)
@@ -68,10 +85,16 @@ INSERT INTO migrations (migration, batch)
 SELECT '2026_11_23_000001_create_invoices_table', @batch FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM migrations WHERE migration = '2026_11_23_000001_create_invoices_table');
 
+INSERT INTO migrations (migration, batch)
+SELECT '2026_12_06_000001_add_delivery_boy_support', @batch FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM migrations WHERE migration = '2026_12_06_000001_add_delivery_boy_support');
+
 -- ── Check afterwards (run separately; each should return a row) ──
 --   SHOW COLUMNS FROM billing_payments LIKE 'mode';
 --   SHOW COLUMNS FROM customers LIKE 'is_temporary';
 --   SHOW COLUMNS FROM companies LIKE 'temporary_enabled';
 --   SHOW TABLES LIKE 'invoices';
+--   SHOW COLUMNS FROM companies LIKE 'delivery_enabled';
+--   SHOW COLUMNS FROM customers LIKE 'delivery_user_id';
 --   SELECT migration FROM migrations WHERE migration IN
 --     ('2026_11_15_000001_add_offline_fields_to_billing_payments','2026_11_17_000001_add_is_temporary_to_customers','2026_11_23_000001_create_invoices_table');

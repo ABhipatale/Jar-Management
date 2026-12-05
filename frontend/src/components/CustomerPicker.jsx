@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Check, ChevronDown, Droplets, Pencil, Phone, Plus, Search, UserPlus, X } from 'lucide-react';
 import api from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { t } from '../i18n';
 import { normalizeMobile } from '../lib/contacts';
 import ContactButton from './ContactButton';
@@ -14,6 +15,7 @@ let cache = null; // shared across screens; refreshed on each mount
  * Loads the customer list once and filters on the phone — instant even on slow networks.
  */
 export default function CustomerPicker({ value, onChange, placeholder = t('cust.searchPh'), includeInactive = false, allowClear = false }) {
+  const isBoy = useAuth().user?.role === 'delivery'; // delivery boys serve existing customers only
   const [list, setList] = useState(cache || []);
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
@@ -183,6 +185,7 @@ export default function CustomerPicker({ value, onChange, placeholder = t('cust.
           </div>
         )}
       </div>
+      {!isBoy && (
       <Link
         to={`/customers/new?${plusParams}`}
         className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-600 text-white shadow-soft transition hover:bg-brand-700 active:scale-95"
@@ -191,8 +194,9 @@ export default function CustomerPicker({ value, onChange, placeholder = t('cust.
       >
         <Plus size={22} aria-hidden="true" />
       </Link>
+      )}
       </div>
-      {notFound && (
+      {notFound && !isBoy && (
         <div className="mt-2 flex animate-fade-in flex-wrap items-center gap-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200" role="status">
           <span className="min-w-0 flex-1">{t('contact.notCustomer', { name: notFound.name || notFound.mobile, mobile: notFound.mobile })}</span>
           <Link to={addUrl} className="btn-primary btn-sm">

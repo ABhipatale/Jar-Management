@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Support\CurrentCompany;
+use Illuminate\Validation\Rule;
+
 class CustomerRequest extends ApiRequest
 {
     protected function prepareForValidation(): void
@@ -21,6 +24,8 @@ class CustomerRequest extends ApiRequest
             'status' => ['nullable', 'in:active,inactive'],
             // Temporary = walk-in / one-time customer (kept off daily routes).
             'is_temporary' => ['sometimes', 'boolean'],
+            // The delivery boy (of this company) who serves the customer; empty = anyone.
+            'delivery_user_id' => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->where('company_id', CurrentCompany::id())->where('role', 'delivery')],
             // Bottles / deposit (only used when the company has them switched on).
             'takes_jar' => ['sometimes', 'boolean'],
             'takes_bottle' => ['sometimes', 'boolean'],

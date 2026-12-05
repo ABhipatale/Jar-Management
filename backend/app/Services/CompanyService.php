@@ -35,6 +35,7 @@ class CompanyService
                 'deposit_enabled' => (bool) ($data['deposit_enabled'] ?? false),
                 'routes_enabled' => (bool) ($data['routes_enabled'] ?? false),
                 'temporary_enabled' => (bool) ($data['temporary_enabled'] ?? false),
+                'delivery_enabled' => (bool) ($data['delivery_enabled'] ?? false),
             ]);
 
             User::create([

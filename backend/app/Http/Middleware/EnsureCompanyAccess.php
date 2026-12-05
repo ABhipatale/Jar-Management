@@ -45,6 +45,10 @@ class EnsureCompanyAccess
         if ($company->isExpired()) {
             return 'company_expired';
         }
+        // A delivery boy's login works only while the super admin keeps delivery logins on for the company.
+        if ($user->isDelivery() && ! $company->delivery_enabled) {
+            return 'delivery_off';
+        }
 
         return null;
     }
@@ -54,6 +58,7 @@ class EnsureCompanyAccess
         return match ($reason) {
             'company_suspended' => __('तुमच्या कंपनीचे खाते बंद केले आहे. कृपया सपोर्टशी संपर्क करा.'),
             'company_expired' => __('तुमचा प्लॅन संपला आहे. पुढे वापरण्यासाठी कृपया प्लॅन निवडून पेमेंट करा.'),
+            'delivery_off' => __('डिलिव्हरी लॉगिन या कंपनीसाठी चालू नाही. कृपया मालकाशी संपर्क करा.'),
             'no_company' => __('हे खाते कोणत्याही कंपनीशी जोडलेले नाही.'),
             default => __('हे खाते बंद केले आहे.'),
         };
