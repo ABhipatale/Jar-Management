@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  AlertTriangle, BarChart3, Bell, CalendarClock, CreditCard, ChevronsLeft, ChevronsRight, CloudOff, Droplets, Home, LayoutDashboard, ListChecks,
+  AlertTriangle, BarChart3, Bell, Bike, CalendarClock, CreditCard, ChevronsLeft, ChevronsRight, CloudOff, Droplets, Home, LayoutDashboard, ListChecks,
   FilePlus2, LogOut, Megaphone, Menu, Truck, MessageCircle, Monitor, Moon, Plus, PlusCircle, Receipt, Search, Settings as SettingsIcon, Sun, Users, Wallet, X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -57,6 +57,7 @@ const GROUPS = [
       { to: '/reports', label: t('nav.reports'), icon: BarChart3 },
       { to: '/expenses', label: t('nav.expenses'), icon: Receipt },
       { to: '/broadcast', label: t('bc.nav'), icon: Megaphone },
+      { to: '/staff', label: t('dlv.staff.nav'), icon: Bike, feature: 'delivery' },
     ],
   },
   {

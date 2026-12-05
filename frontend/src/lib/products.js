@@ -14,6 +14,7 @@ export function features(settings) {
     deposit: Boolean(settings?.features?.deposit),
     routes: Boolean(settings?.features?.routes), // daily delivery routes (morning / evening)
     temporary: Boolean(settings?.features?.temporary), // temporary (walk-in) customers
+    delivery: Boolean(settings?.features?.delivery), // delivery boy logins
   };
 }
 

@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import DeliveryLayout from './components/DeliveryLayout';
 import Layout from './components/Layout';
 import { useAuth } from './context/AuthContext';
+import { t } from './i18n';
 import { SettingsProvider } from './context/SettingsContext';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
@@ -27,7 +29,11 @@ import ProfitReport from './pages/reports/ProfitReport';
 import Broadcast from './pages/Broadcast';
 import CustomerBill from './pages/CustomerBill';
 import ManualBill from './pages/ManualBill';
+import Account from './pages/Account';
 import Delivery from './pages/Delivery';
+import DeliveryHome from './pages/DeliveryHome';
+import MySummary from './pages/MySummary';
+import Staff from './pages/Staff';
 import DeliveryRoute from './pages/DeliveryRoute';
 import AdminLayout from './pages/admin/AdminLayout';
 import AdminDashboard from './pages/admin/Dashboard';
@@ -38,6 +44,19 @@ import AuditLog from './pages/admin/AuditLog';
 import Plans from './pages/admin/Plans';
 import Billing from './pages/Billing';
 import PlanExpired from './pages/PlanExpired';
+
+/** A delivery boy cannot pay the plan: tell him to ask the owner. */
+function DeliveryExpired() {
+  const { logout } = useAuth();
+  return (
+    <div className="grid min-h-dvh place-items-center bg-app p-6">
+      <div className="card max-w-sm space-y-4 text-center">
+        <p className="text-ink">{t('dlv.expired')}</p>
+        <button className="btn-light w-full" onClick={logout}>{t('nav.logout')}</button>
+      </div>
+    </div>
+  );
+}
 
 export default function App() {
   const { user } = useAuth();
@@ -65,6 +84,27 @@ export default function App() {
         </Route>
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Routes>
+    );
+  }
+
+  // Delivery boy: his own small app (route, jars, collect money, my day). The server also limits what he can call.
+  if (user.role === 'delivery') {
+    if (user.company?.expired) return <DeliveryExpired />;
+    return (
+      <SettingsProvider>
+        <Routes>
+          <Route element={<DeliveryLayout />}>
+            <Route index element={<DeliveryHome />} />
+            <Route path="delivery" element={<Delivery />} />
+            <Route path="delivery/:session" element={<DeliveryRoute />} />
+            <Route path="entry" element={<DailyEntry />} />
+            <Route path="payments/new" element={<PaymentForm />} />
+            <Route path="summary" element={<MySummary />} />
+            <Route path="account" element={<Account />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </SettingsProvider>
     );
   }
 
@@ -105,6 +145,7 @@ export default function App() {
           <Route path="reports/jar-status" element={<JarStatusReport />} />
           <Route path="reports/profit" element={<ProfitReport />} />
           <Route path="broadcast" element={<Broadcast />} />
+          <Route path="staff" element={<Staff />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

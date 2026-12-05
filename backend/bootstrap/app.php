@@ -31,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'company' => EnsureCompanyAccess::class,
             'super.admin' => EnsureSuperAdmin::class,
+            'role.access' => \App\Http\Middleware\EnsureRoleAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

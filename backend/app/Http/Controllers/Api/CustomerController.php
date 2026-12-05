@@ -13,6 +13,7 @@ use App\Services\JarService;
 use App\Services\LedgerService;
 use App\Services\ReportService;
 use App\Support\CurrentCompany;
+use App\Support\DeliveryScope;
 use App\Support\Products;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,10 @@ class CustomerController extends Controller
     public function index(Request $request, ReportService $reports)
     {
         $q = $this->balances->balancesTable()->orderBy('name');
+        // A delivery boy sees only the customers assigned to him and the ones nobody is assigned to.
+        if ($delivery = DeliveryScope::user()) {
+            $q->where(fn ($w) => $w->whereNull('delivery_user_id')->orWhere('delivery_user_id', $delivery->id));
+        }
 
         if (in_array($request->input('status'), ['active', 'inactive'], true)) {
             $q->where('status', $request->input('status'));
@@ -60,6 +65,8 @@ class CustomerController extends Controller
 
     public function show(Customer $customer)
     {
+        DeliveryScope::authorizeCustomer($customer->id);
+
         return new CustomerResource($this->row($customer->id));
     }
 
@@ -70,7 +77,7 @@ class CustomerController extends Controller
             $data['opening_balance'] = (float) ($data['opening_balance'] ?? 0);
         }
         // A special price may be cleared (null = default rate); other empty fields keep their value.
-        $clearable = array_intersect_key($data, array_flip(['jar_rate', 'bottle_rate', 'delivery_note', 'schedule_days']));
+        $clearable = array_intersect_key($data, array_flip(['jar_rate', 'bottle_rate', 'delivery_note', 'schedule_days', 'delivery_user_id']));
         $before = $customer->only('opening_balance', 'opening_jars', 'opening_bottles');
         DB::transaction(function () use ($customer, $data, $clearable, $request, $before, $ledger, $jars) {
             $this->checkOldJars($data, $customer, $jars);
@@ -92,6 +99,10 @@ class CustomerController extends Controller
     {
         if (! CurrentCompany::get()?->temporary_enabled) {
             unset($data['is_temporary']);
+        }
+        // Delivery boys are assigned only where the super admin switched delivery logins on.
+        if (! CurrentCompany::get()?->delivery_enabled) {
+            unset($data['delivery_user_id']);
         }
 
         return $data;

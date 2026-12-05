@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\RouteStop;
 use App\Services\RouteService;
 use App\Support\CurrentCompany;
+use App\Support\DeliveryScope;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -83,6 +84,7 @@ class RouteController extends Controller
     public function update(Request $request, RouteStop $stop)
     {
         $this->enabled();
+        DeliveryScope::authorizeCustomer($stop->customer_id); // a delivery boy changes only his own customers' stops
         $data = $request->validate([
             'status' => ['sometimes', Rule::in([RouteStop::PENDING, RouteStop::SKIPPED])],
             'skip_reason' => ['nullable', Rule::in(RouteService::SKIP_REASONS)],

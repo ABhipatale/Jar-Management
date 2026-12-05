@@ -25,12 +25,13 @@ class Company extends Model
         'deposit_enabled' => false,
         'routes_enabled' => false,
         'temporary_enabled' => false,
+        'delivery_enabled' => false,
     ];
 
     protected $fillable = [
         'name', 'name_mr', 'short_name', 'slug', 'locale',
         'status', 'plan', 'plan_id', 'expires_at', 'assets_version',
-        'bottles_enabled', 'deposit_enabled', 'routes_enabled', 'temporary_enabled',
+        'bottles_enabled', 'deposit_enabled', 'routes_enabled', 'temporary_enabled', 'delivery_enabled',
     ];
 
     protected function casts(): array
@@ -42,6 +43,7 @@ class Company extends Model
             'deposit_enabled' => 'boolean',
             'routes_enabled' => 'boolean',
             'temporary_enabled' => 'boolean',
+            'delivery_enabled' => 'boolean',
         ];
     }
 

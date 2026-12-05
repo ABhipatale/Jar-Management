@@ -19,6 +19,8 @@ class CustomerResource extends JsonResource
             'address' => $r->address,
             'status' => $r->status,
             'is_temporary' => (bool) ($r->is_temporary ?? false),
+            // The delivery boy who serves this customer (null = anyone).
+            'delivery_user_id' => ($r->delivery_user_id ?? null) ? (int) $r->delivery_user_id : null,
             'current_jars' => (int) ($r->current_jars ?? 0),
             'current_bottles' => (int) ($r->current_bottles ?? 0),
             'pending_amount' => round((float) ($r->pending_amount ?? 0), 2),

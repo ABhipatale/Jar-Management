@@ -62,7 +62,7 @@ export function setExpiredHandler(fn) {
 
 // 403 with one of these codes = the company was suspended / expired or the user disabled
 // while logged in: log out and show the reason on the login screen.
-const BLOCKED = ['company_suspended', 'user_inactive', 'no_company'];
+const BLOCKED = ['company_suspended', 'user_inactive', 'no_company', 'delivery_off'];
 const REASON_KEY = 'rws_logout_reason';
 
 export function takeLogoutReason() {

@@ -8,6 +8,7 @@ use App\Http\Requests\UpdatePaymentRequest;
 use App\Models\Payment;
 use App\Services\PaymentService;
 use App\Services\TemporaryCustomerService;
+use App\Support\DeliveryScope;
 use Illuminate\Http\Request;
 
 class PaymentController extends Controller
@@ -43,6 +44,7 @@ class PaymentController extends Controller
 
     public function store(PaymentRequest $request)
     {
+        DeliveryScope::authorizeCustomer((int) $request->input('customer_id'));
         [$payment, $created] = $this->service->create($request->validated(), $request->user()?->id);
         $payment->load('customer:id,name,mobile');
         app(TemporaryCustomerService::class)->removeIfSettled($payment->customer_id);

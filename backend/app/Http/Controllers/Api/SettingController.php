@@ -169,6 +169,7 @@ class SettingController extends Controller
                 'deposit' => (bool) $company->deposit_enabled,
                 'routes' => (bool) $company->routes_enabled,
                 'temporary' => (bool) $company->temporary_enabled,
+                'delivery' => (bool) $company->delivery_enabled,
             ],
             'branding' => $this->branding->forCompany($company),
         ];

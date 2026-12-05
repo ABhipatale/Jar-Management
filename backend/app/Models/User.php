@@ -17,6 +17,8 @@ class User extends Authenticatable
     public const SUPER_ADMIN = 'super_admin';
     public const OWNER = 'owner';
     public const STAFF = 'staff';
+    /** Delivery boy: created by the shop owner, sees only the delivery screens (see EnsureRoleAccess). */
+    public const DELIVERY = 'delivery';
 
     /** Same defaults as the database, so a freshly created model has them too. */
     protected $attributes = [
@@ -66,6 +68,11 @@ class User extends Authenticatable
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class)->withTrashed();
+    }
+
+    public function isDelivery(): bool
+    {
+        return $this->role === self::DELIVERY;
     }
 
     public function isSuperAdmin(): bool

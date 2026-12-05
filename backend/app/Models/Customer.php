@@ -18,7 +18,7 @@ class Customer extends Model
     ];
 
     protected $fillable = [
-        'name', 'mobile', 'address', 'status', 'is_temporary',
+        'name', 'mobile', 'address', 'status', 'is_temporary', 'delivery_user_id',
         'takes_jar', 'takes_bottle', 'jar_rate', 'bottle_rate', 'no_deposit', 'opening_balance', 'opening_jars', 'opening_bottles',
         // Daily delivery route (only used when the company has routes switched on).
         'route_morning', 'route_evening', 'morning_qty', 'evening_qty', 'schedule_type', 'schedule_every',
@@ -29,6 +29,7 @@ class Customer extends Model
     {
         return [
             'is_temporary' => 'boolean',
+            'delivery_user_id' => 'integer',
             'takes_jar' => 'boolean',
             'takes_bottle' => 'boolean',
             'jar_rate' => 'float',
