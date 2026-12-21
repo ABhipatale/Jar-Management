@@ -116,6 +116,17 @@ class BookingService
         ];
     }
 
+    /** Advance deliveries still to be made today (and any left over from earlier days), oldest first. */
+    public function due(): array
+    {
+        $today = now()->toDateString();
+
+        return Booking::with('customer:id,name,mobile')->where('status', 'booked')->where('delivery_date', '<=', $today)
+            ->orderBy('delivery_date')->orderBy('id')->limit(20)->get()
+            ->map(fn ($b) => $this->present($b) + ['overdue' => $b->delivery_date->toDateString() < $today])
+            ->all();
+    }
+
     /** Undelivered bookings for a date (default today): count, total jars and total bottles. */
     public function summaryFor(?string $date = null): array
     {

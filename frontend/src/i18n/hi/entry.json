@@ -355,5 +355,7 @@
   "book.d.amount": "रकम",
   "book.d.paid": "भुगतान",
   "book.d.udhari": "उधारी",
-  "book.d.bill": "इस डिलीवरी का बिल देखें"
+  "book.d.bill": "इस डिलीवरी का बिल देखें",
+  "book.due.title": "आज की अग्रिम डिलीवरी",
+  "book.due.titleLate": "बाकी अग्रिम डिलीवरी"
 }

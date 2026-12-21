@@ -66,6 +66,8 @@ class DashboardController extends Controller
             'attention' => [
                 'reminders_due' => $reminders->unreadCount(),
                 'bookings_today' => $bookings->summaryFor(),
+                // Advance deliveries to make now: shown as a bold banner on the home screen.
+                'bookings_due' => $bookings->due(),
                 'bookings_tomorrow' => $bookings->summaryFor(now()->addDay()->toDateString()),
                 'top_pending' => array_slice($reports->pending(), 0, 5),
                 'low_stock' => $stock['total_jars'] > 0 && $stock['available_jars'] <= max(5, (int) ceil($stock['total_jars'] * 0.1)),

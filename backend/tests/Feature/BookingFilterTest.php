@@ -96,5 +96,18 @@ class BookingFilterTest extends TestCase
         $this->deleteJson("/api/jar-transactions/{$tx}")->assertOk();
         $this->assertContains($booking, array_column($this->getJson('/api/bookings')->json('open'), 'id'));
     }
+
+    public function test_the_dashboard_lists_the_advance_deliveries_due_now(): void
+    {
+        // Nothing is due yet: every booking is in the future.
+        $this->assertSame([], $this->getJson('/api/dashboard')->assertOk()->json('attention.bookings_due'));
+
+        \Illuminate\Support\Carbon::setTestNow(now()->addDays(2)); // r1 is now a day late, s2 is today
+        $due = $this->getJson('/api/dashboard')->assertOk()->json('attention.bookings_due');
+        $this->assertSame([$this->ids['r1'], $this->ids['s2']], array_column($due, 'id'));
+        $this->assertTrue($due[0]['overdue']);
+        $this->assertFalse($due[1]['overdue']);
+        $this->assertSame('Sunil More', $due[1]['customer_name']);
+    }
 }
 
