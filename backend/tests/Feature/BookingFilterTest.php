@@ -69,4 +69,32 @@ class BookingFilterTest extends TestCase
         $this->getJson("/api/bookings?from={$to}&to={$from}")->assertUnprocessable(); // ends before it starts
         $this->getJson('/api/bookings?status=bogus')->assertUnprocessable();
     }
+
+    public function test_a_delivered_booking_carries_what_its_entry_gave(): void
+    {
+        $this->postJson('/api/jars', ['quantity' => 20])->assertCreated();
+        $customer = $this->getJson('/api/bookings')->json('open.0.customer_id');
+        $booking = $this->getJson('/api/bookings')->json('open.0.id');
+
+        $tx = $this->postJson('/api/jar-transactions', [
+            'customer_id' => $customer, 'transaction_date' => now()->toDateString(), 'transaction_type' => 'given',
+            'jar_quantity' => 5, 'rate' => 30, 'payment_type' => 'udhari', 'paid_amount' => 100, 'booking_id' => $booking,
+        ])->assertCreated()->json('data.id');
+
+        $closed = collect($this->getJson('/api/bookings')->assertOk()->json('closed'));
+        $done = $closed->firstWhere('id', $booking);
+        $this->assertSame('delivered', $done['status']);
+        $this->assertSame(now()->toDateString(), $done['delivery']['date']);
+        $this->assertSame(5, $done['delivery']['jars']);
+        $this->assertEquals(150, $done['delivery']['amount']);
+        $this->assertEquals(100, $done['delivery']['paid']);
+        $this->assertEquals(50, $done['delivery']['udhari']);
+        // A cancelled booking has no entry to open.
+        $this->assertNull($closed->firstWhere('id', $this->ids['s3'])['delivery']);
+
+        // Deleting the entry opens the booking again, with nothing delivered.
+        $this->deleteJson("/api/jar-transactions/{$tx}")->assertOk();
+        $this->assertContains($booking, array_column($this->getJson('/api/bookings')->json('open'), 'id'));
+    }
 }
+

@@ -18,7 +18,7 @@ use Illuminate\Support\Collection;
  */
 class BookingService
 {
-    public function __construct(private PushService $push) {}
+    public function __construct(private PushService $push, private RouteService $routes) {}
 
     public function create(array $data): Booking
     {
@@ -107,9 +107,12 @@ class BookingService
                     fn ($q) => $q->orderByDesc('updated_at')->limit(30))
                 ->get();
 
+        // Delivered bookings carry what their jar entry gave, so the screen can open it and its bill.
+        $done = $this->routes->deliveries($closed->where('status', 'delivered')->pluck('jar_transaction_id')->filter()->all());
+
         return [
             'open' => $open->map(fn ($b) => $this->present($b))->all(),
-            'closed' => $closed->map(fn ($b) => $this->present($b))->all(),
+            'closed' => $closed->map(fn ($b) => $this->present($b) + ['delivery' => $done[$b->jar_transaction_id] ?? null])->all(),
         ];
     }
 
