@@ -156,5 +156,10 @@
     "डिलिव्हरी बॉय जोडला.": "Delivery boy added.",
     "डिलिव्हरी बॉयची माहिती जतन झाली.": "Delivery boy details saved.",
     "कृपया नाव टाका.": "Please enter the name.",
-    "पासवर्ड किमान 6 अक्षरांचा असावा.": "The password must be at least 6 characters."
+    "पासवर्ड किमान 6 अक्षरांचा असावा.": "The password must be at least 6 characters.",
+    "ठिकाण जोडले.": "Place added.",
+    "ठिकाण जतन झाले.": "Place saved.",
+    "कृपया ठिकाणाचे नाव टाका.": "Please enter the name of the place.",
+    "हे ठिकाण आधीच आहे.": "This place already exists.",
+    "कृपया पेमेंट कुठे मिळाले ते निवडा.": "Please choose where the payment was received."
 }

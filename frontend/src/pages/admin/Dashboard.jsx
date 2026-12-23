@@ -1,24 +1,71 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, Building2, CheckCircle2, Clock, IndianRupee, Phone, Plus, Receipt, TrendingUp, Users, Wallet,
+  AlertTriangle, ArrowDownRight, ArrowRight, Landmark, Settings2, ArrowUpRight, Building2, CheckCircle2, Clock, IndianRupee, Phone, Plus, Receipt, TrendingUp, Users, Wallet,
 } from 'lucide-react';
 import { BarChart } from '../../components/charts';
-import { ErrorBox, Loader, StatCard } from '../../components/ui';
+import { ErrorBox, Loader, Segmented, StatCard } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { LOCALE, t } from '../../i18n';
 import { daysUntil, fmtDate, money } from '../../lib/format';
 import { useApi } from '../../lib/useApi';
+import PlacesModal from './PaymentPlaces';
 import { CompanyAvatar, PlanPill, StatusBadge } from './common';
 
 const monthLabel = (ym) => new Date(`${ym}-01T00:00:00`).toLocaleDateString(LOCALE, { month: 'short' });
 const shortMoney = (v) => (v >= 100000 ? `₹${(v / 100000).toFixed(1)}L` : v >= 1000 ? `₹${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k` : `₹${Math.round(v)}`);
+
+/** Where the plan money came in: Razorpay, and each payment place the super admin received money at. */
+function PaymentSplit({ split, onManage }) {
+  const [range, setRange] = useState('this_month');
+  const rows = split?.[range] || [];
+  const total = rows.reduce((a, r) => a + r.amount, 0);
+  const label = (r) => (r.key === 'razorpay' ? t('adm.split.razorpay') : r.key === 'none' ? t('adm.split.none') : r.name);
+  return (
+    <section className="card space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="flex items-center gap-2 font-semibold text-ink">
+            <Landmark size={17} className="text-muted" aria-hidden="true" /> {t('adm.split.title')}
+          </h2>
+          <p className="text-xs text-muted">{t('adm.split.sub')}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="w-44">
+            <Segmented size="sm" value={range} onChange={setRange} options={[{ value: 'this_month', label: t('adm.split.thisMonth') }, { value: 'all_time', label: t('adm.split.all') }]} />
+          </div>
+          <button type="button" className="btn-light btn-sm shrink-0" onClick={onManage}>
+            <Settings2 size={15} /> {t('adm.split.manage')}
+          </button>
+        </div>
+      </div>
+      <div className="text-3xl font-semibold tracking-tight text-ink tabular-nums">{money(total)}</div>
+      <ul className="space-y-3">
+        {rows.map((r) => (
+          <li key={r.key}>
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="min-w-0 truncate font-medium text-ink" title={label(r)}>{label(r)}</span>
+              <span className="shrink-0 font-semibold tabular-nums text-ink">{money(r.amount)}</span>
+            </div>
+            <div className="mt-1 flex items-center gap-2">
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2">
+                <div className={`h-full rounded-full ${r.key === 'razorpay' ? 'bg-brand-600' : r.key === 'none' ? 'bg-slate-400' : 'bg-emerald-500'}`} style={{ width: `${total > 0 ? (r.amount / total) * 100 : 0}%` }} />
+              </div>
+              <span className="w-24 shrink-0 text-right text-xs text-muted tabular-nums">{t('adm.split.n', { n: r.count })}</span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 /** Super-admin home: revenue, company health, plans ending soon, newest companies. */
 export default function Dashboard() {
   const { user } = useAuth();
   const overview = useApi('/admin/overview');
   const companies = useApi('/admin/companies');
+  const [places, setPlaces] = useState(false); // the "payment places" popup
   const [dateLine] = useState(() => new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
 
   const rows = useMemo(() => companies.data?.data || [], [companies.data]);
@@ -100,6 +147,9 @@ export default function Dashboard() {
         <StatCard label={t('adm.stat.customers')} value={customers} icon={Users} tone="purple" />
       </div>
 
+      <PaymentSplit split={overview.data?.split} onManage={() => setPlaces(true)} />
+      {places && <PlacesModal onClose={() => setPlaces(false)} onChanged={overview.reload} />}
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Revenue chart */}
         <section className="card lg:col-span-2">
@@ -149,7 +199,7 @@ export default function Dashboard() {
                     ) : (
                       <span className="text-sm text-muted">—</span>
                     )}
-                    <div className="text-xs text-muted">{[p.plan, p.mode === 'offline' ? t('adm.off.badge') : t('adm.on.badge'), fmtDate(p.date)].filter(Boolean).join(' · ')}</div>
+                    <div className="text-xs text-muted">{[p.plan, p.mode === 'offline' ? p.place || t('adm.off.badge') : t('adm.split.razorpay'), fmtDate(p.date)].filter(Boolean).join(' · ')}</div>
                   </div>
                   <span className="text-sm font-semibold tabular-nums text-emerald-700">+{money(p.amount)}</span>
                 </li>
