@@ -87,8 +87,8 @@ export function UiProvider({ children }) {
               </div>
             </div>
             <div className="mt-5 grid grid-cols-2 gap-2.5">
-              <button className="btn-light" onClick={() => close(false)}>{t('common.cancel')}</button>
-              <button className={confirmState.danger ? 'btn-danger' : 'btn-primary'} onClick={() => close(true)} autoFocus>
+              <button className="btn-light" onClick={() => close(false)}>{confirmState.cancelText || t('common.cancel')}</button>
+              <button className={confirmState.confirmClass || (confirmState.danger ? 'btn-danger' : 'btn-primary')} onClick={() => close(true)} autoFocus>
                 {confirmState.confirmText}
               </button>
             </div>
