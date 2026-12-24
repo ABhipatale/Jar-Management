@@ -55,6 +55,7 @@ Route::middleware(['auth:sanctum', 'super.admin'])->prefix('admin')->controller(
     Route::get('/companies/{company}', 'show');
     Route::put('/companies/{company}', 'update');
     Route::delete('/companies/{company}', 'destroy');
+    Route::delete('/companies/{company}/payments/{payment}', 'deletePayment');
     Route::post('/companies/{company}/suspend', 'suspend');
     Route::post('/companies/{company}/activate', 'activate');
     Route::post('/companies/{company}/owner-password', 'resetOwnerPassword');
@@ -69,6 +70,9 @@ Route::middleware(['auth:sanctum', 'super.admin'])->prefix('admin')->group(funct
     Route::get('/payment-places', [AdminPaymentPlaceController::class, 'index']);
     Route::post('/payment-places', [AdminPaymentPlaceController::class, 'store']);
     Route::put('/payment-places/{place}', [AdminPaymentPlaceController::class, 'update']);
+    // Older offline payments with no place: list them and set the place.
+    Route::get('/payments/unplaced', [AdminPaymentPlaceController::class, 'unplaced']);
+    Route::put('/payments/{payment}/place', [AdminPaymentPlaceController::class, 'assign']);
 });
 
 // The business app: every query below only sees the user's own company.

@@ -205,5 +205,17 @@
   "adm.place.pick": "पैसे कहाँ मिले?",
   "adm.place.pickHint": "जगह चुनना ज़रूरी है.",
   "adm.place.choose": "— जगह चुनें —",
-  "adm.place.newShort": "नई"
+  "adm.place.newShort": "नई",
+  "adm.pay.delTitle": "ऑफलाइन पेमेंट हटाएँ?",
+  "adm.pay.delConfirm": "₹{amount} · {place} · {date} यह एंट्री हमेशा के लिए हट जाएगी. प्लान की आख़िरी तारीख नहीं बदलेगी; ज़रूरत हो तो \"कंपनी बदलें\" में सुधारें.",
+  "adm.pay.delYes": "हाँ, हटाएँ",
+  "adm.pay.delAria": "यह एंट्री हटाएँ",
+  "adm.act.company.payment_deleted": "ऑफलाइन पेमेंट हटाया",
+  "adm.unplaced.title": "बिना जगह वाले पेमेंट",
+  "adm.unplaced.hint": "ये ऑफलाइन पेमेंट जगहें शुरू होने से पहले के हैं. हर एक का पैसा कहाँ गया चुनें, फिर वह इस सूची से हट जाएगा.",
+  "adm.unplaced.none": "सभी पेमेंट को जगह दी जा चुकी है.",
+  "adm.unplaced.pick": "— पैसे कहाँ गए? —",
+  "adm.unplaced.noPlaces": "पहले \"जगहें सँभालें\" में जगह जोड़ें",
+  "adm.unplaced.open": "देखें किन कंपनियों के बाकी हैं",
+  "adm.act.company.payment_place_set": "पेमेंट को जगह दी"
 }

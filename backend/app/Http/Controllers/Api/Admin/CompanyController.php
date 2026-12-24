@@ -22,6 +22,7 @@ use App\Support\Products;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rules\Password;
 
 /** Super-admin panel: register and manage companies. Every change is written to the audit log. */
@@ -65,6 +66,23 @@ class CompanyController extends Controller
             'owner' => $owners->get($c->id)?->only('id', 'name', 'email', 'mobile'),
             'logo_url' => $logos->has($c->id) ? "/api/companies/{$c->slug}/icons/logo.png?v={$c->assets_version}" : null,
         ]))]);
+    }
+
+    /**
+     * Delete an offline plan payment recorded by mistake. Razorpay payments are never deleted here.
+     * The plan's end date is left as it is (fix it in "edit company" if the payment had extended it).
+     */
+    public function deletePayment(Request $request, Company $company, int $payment)
+    {
+        $p = BillingPayment::withoutGlobalScope('company')->where('company_id', $company->id)->findOrFail($payment);
+        if ($p->mode !== 'offline') {
+            throw ValidationException::withMessages(['payment' => __('ऑनलाइन (Razorpay) पेमेंट हटवता येत नाही. फक्त ऑफलाइन नोंद हटवता येते.')]);
+        }
+        $meta = ['amount' => (float) $p->amount, 'method' => $p->method, 'place' => $p->place?->name, 'note' => $p->note, 'date' => $p->created_at?->toDateString()];
+        $p->delete();
+        $this->audit($request, $company, 'company.payment_deleted', $meta);
+
+        return response()->json(['message' => __('ऑफलाइन पेमेंट हटवले. प्लॅनची शेवटची तारीख बदलली नाही.'), 'data' => $this->detail($company)]);
     }
 
     /** Dashboard numbers: plan revenue (this month, last 6 months) and the latest payments. */

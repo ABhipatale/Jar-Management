@@ -79,6 +79,16 @@ export default function CompanyDetail() {
     run(() => api.put(`/admin/companies/${id}`, { [key]: on }));
   };
 
+  // Delete an offline payment recorded by mistake (a Razorpay payment has no delete button).
+  const deletePayment = async (p) => {
+    const ok = await confirm({
+      title: t('adm.pay.delTitle'),
+      message: t('adm.pay.delConfirm', { amount: p.amount, place: p.place || t('adm.off.badge'), date: fmtDate(p.date) }),
+      confirmText: t('adm.pay.delYes'),
+    });
+    if (ok) run(() => api.delete(`/admin/companies/${id}/payments/${p.id}`));
+  };
+
   const uploadLogo = (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -295,7 +305,14 @@ export default function CompanyDetail() {
                     {fmtDate(p.date)} · {t('bill.validTill', { date: fmtDate(p.period_end) })} · {p.mode === 'offline' ? [t(`adm.off.m.${p.method}`), p.note].filter(Boolean).join(' · ') : p.razorpay_payment_id}
                   </div>
                 </div>
-                <div className="font-semibold tabular-nums text-ink">₹{p.amount}</div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <div className="font-semibold tabular-nums text-ink">₹{p.amount}</div>
+                  {p.mode === 'offline' && (
+                    <button type="button" className="icon-btn text-red-600" onClick={() => deletePayment(p)} disabled={busy} aria-label={t('adm.pay.delAria')} title={t('adm.pay.delAria')}>
+                      <Trash2 size={16} />
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

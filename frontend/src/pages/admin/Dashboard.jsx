@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowDownRight, ArrowRight, Landmark, Settings2, ArrowUpRight, Building2, CheckCircle2, Clock, IndianRupee, Phone, Plus, Receipt, TrendingUp, Users, Wallet,
+  AlertTriangle, ArrowDownRight, ArrowRight, ChevronRight, Landmark, Settings2, ArrowUpRight, Building2, CheckCircle2, Clock, IndianRupee, Phone, Plus, Receipt, TrendingUp, Users, Wallet,
 } from 'lucide-react';
 import { BarChart } from '../../components/charts';
 import { ErrorBox, Loader, Segmented, StatCard } from '../../components/ui';
@@ -9,15 +9,16 @@ import { useAuth } from '../../context/AuthContext';
 import { LOCALE, t } from '../../i18n';
 import { daysUntil, fmtDate, money } from '../../lib/format';
 import { useApi } from '../../lib/useApi';
-import PlacesModal from './PaymentPlaces';
+import PlacesModal, { UnplacedModal } from './PaymentPlaces';
 import { CompanyAvatar, PlanPill, StatusBadge } from './common';
 
 const monthLabel = (ym) => new Date(`${ym}-01T00:00:00`).toLocaleDateString(LOCALE, { month: 'short' });
 const shortMoney = (v) => (v >= 100000 ? `₹${(v / 100000).toFixed(1)}L` : v >= 1000 ? `₹${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k` : `₹${Math.round(v)}`);
 
 /** Where the plan money came in: Razorpay, and each payment place the super admin received money at. */
-function PaymentSplit({ split, onManage }) {
+function PaymentSplit({ split, onManage, onChanged }) {
   const [range, setRange] = useState('this_month');
+  const [unplaced, setUnplaced] = useState(false); // the "place not set" list
   const rows = split?.[range] || [];
   const total = rows.reduce((a, r) => a + r.amount, 0);
   const label = (r) => (r.key === 'razorpay' ? t('adm.split.razorpay') : r.key === 'none' ? t('adm.split.none') : r.name);
@@ -44,7 +45,14 @@ function PaymentSplit({ split, onManage }) {
         {rows.map((r) => (
           <li key={r.key}>
             <div className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="min-w-0 truncate font-medium text-ink" title={label(r)}>{label(r)}</span>
+              {r.key === 'none' ? (
+                // Tap to see which companies' payments still need a place.
+                <button type="button" className="inline-flex min-w-0 items-center gap-1 truncate font-medium text-amber-700 underline decoration-dotted underline-offset-4" onClick={() => setUnplaced(true)} title={t('adm.unplaced.open')}>
+                  {label(r)} <ChevronRight size={14} className="shrink-0" aria-hidden="true" />
+                </button>
+              ) : (
+                <span className="min-w-0 truncate font-medium text-ink" title={label(r)}>{label(r)}</span>
+              )}
               <span className="shrink-0 font-semibold tabular-nums text-ink">{money(r.amount)}</span>
             </div>
             <div className="mt-1 flex items-center gap-2">
@@ -56,6 +64,7 @@ function PaymentSplit({ split, onManage }) {
           </li>
         ))}
       </ul>
+    {unplaced && <UnplacedModal onClose={() => setUnplaced(false)} onChanged={onChanged} />}
     </section>
   );
 }
@@ -147,7 +156,7 @@ export default function Dashboard() {
         <StatCard label={t('adm.stat.customers')} value={customers} icon={Users} tone="purple" />
       </div>
 
-      <PaymentSplit split={overview.data?.split} onManage={() => setPlaces(true)} />
+      <PaymentSplit split={overview.data?.split} onManage={() => setPlaces(true)} onChanged={overview.reload} />
       {places && <PlacesModal onClose={() => setPlaces(false)} onChanged={overview.reload} />}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">

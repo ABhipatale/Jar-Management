@@ -108,4 +108,75 @@ class PaymentPlacesTest extends TestCase
         $row = collect($this->getJson('/api/admin/payment-places')->json('data'))->firstWhere('id', $bank);
         $this->assertEquals(1999, $row['total']);
     }
+
+    public function test_an_offline_payment_entered_by_mistake_can_be_deleted_but_a_razorpay_one_cannot(): void
+    {
+        $cash = $this->place('Cash in office');
+        $this->receive($cash, 250)->assertOk();
+        $offline = BillingPayment::withoutGlobalScope('company')->where('mode', 'offline')->latest('id')->first();
+        $online = BillingPayment::create(['company_id' => $this->company, 'plan_id' => $this->plan, 'razorpay_payment_id' => 'pay_Z9', 'amount' => 1999, 'mode' => 'online']);
+        $endsOn = $this->getJson("/api/admin/companies/{$this->company}")->json('data.expires_at');
+
+        // Razorpay money is never deleted from here.
+        $this->deleteJson("/api/admin/companies/{$this->company}/payments/{$online->id}")->assertUnprocessable();
+        $this->assertDatabaseHas('billing_payments', ['id' => $online->id]);
+
+        // Another company's payment id is simply not found.
+        $other = $this->postJson('/api/admin/companies', [
+            'name' => 'Om Water', 'owner_name' => 'Om', 'owner_email' => 'om@water.in', 'owner_mobile' => '9822003344', 'owner_password' => 'om123456',
+        ])->assertCreated()->json('data.id');
+        $this->deleteJson("/api/admin/companies/{$other}/payments/{$offline->id}")->assertNotFound();
+
+        // The offline one goes; the plan's end date is left alone; the dashboard split drops it; the audit log remembers it.
+        $this->deleteJson("/api/admin/companies/{$this->company}/payments/{$offline->id}")->assertOk()->assertJsonPath('data.expires_at', $endsOn);
+        $this->assertDatabaseMissing('billing_payments', ['id' => $offline->id]);
+        $split = collect($this->getJson('/api/admin/overview')->json('split.all_time'))->keyBy('key');
+        $this->assertFalse($split->has("place:{$cash}"));
+        $log = \App\Models\AdminAuditLog::where('action', 'company.payment_deleted')->where('company_id', $this->company)->first();
+        $this->assertNotNull($log);
+        $this->assertEquals(250, $log->meta['amount']);
+        $this->assertSame('Cash in office', $log->meta['place']);
+
+        // Only the super admin.
+        Sanctum::actingAs(User::where('email', 'raj@water.in')->first());
+        $this->deleteJson("/api/admin/companies/{$this->company}/payments/{$online->id}")->assertForbidden();
+    }
+
+    public function test_payments_with_no_place_are_listed_with_their_company_and_can_be_given_one(): void
+    {
+        $bank = $this->place('HDFC Bank');
+        // An older offline payment (from before places existed), a Razorpay one, and a new offline one with a place.
+        $old = BillingPayment::create(['company_id' => $this->company, 'plan_id' => $this->plan, 'amount' => 250, 'mode' => 'offline', 'method' => 'upi', 'note' => 'first month']);
+        $online = BillingPayment::create(['company_id' => $this->company, 'plan_id' => $this->plan, 'razorpay_payment_id' => 'pay_Q1', 'amount' => 1999, 'mode' => 'online']);
+        $this->receive($bank, 500)->assertOk();
+
+        $list = $this->getJson('/api/admin/payments/unplaced')->assertOk()->json('data');
+        $this->assertSame([$old->id], array_column($list, 'id'));           // not the Razorpay one, not the one with a place
+        $this->assertSame('Raj Water', $list[0]['company']['name']);
+        $this->assertEquals(250, $list[0]['amount']);
+        $this->assertSame('upi', $list[0]['method']);
+
+        // The dashboard shows it as "no place" until it is given one.
+        $none = fn () => collect($this->getJson('/api/admin/overview')->json('split.all_time'))->firstWhere('key', 'none');
+        $this->assertEquals(250, $none()['amount']);
+
+        $this->putJson("/api/admin/payments/{$old->id}/place", ['place_id' => $bank])->assertOk();
+        $this->assertSame($bank, $old->fresh()->place_id);
+        $this->assertSame([], $this->getJson('/api/admin/payments/unplaced')->json('data'));
+        $this->assertNull($none());
+        $split = collect($this->getJson('/api/admin/overview')->json('split.all_time'))->keyBy('key');
+        $this->assertEquals(750, $split["place:{$bank}"]['amount']);
+        $this->assertSame(1, \App\Models\AdminAuditLog::where('action', 'company.payment_place_set')->where('company_id', $this->company)->count());
+
+        // Razorpay money has no place; a switched-off place cannot be used; an owner cannot do any of this.
+        $this->putJson("/api/admin/payments/{$online->id}/place", ['place_id' => $bank])->assertUnprocessable();
+        $off = $this->place('Old wallet');
+        $this->putJson("/api/admin/payment-places/{$off}", ['is_active' => false])->assertOk();
+        $other = BillingPayment::create(['company_id' => $this->company, 'plan_id' => $this->plan, 'amount' => 100, 'mode' => 'offline', 'method' => 'cash']);
+        $this->putJson("/api/admin/payments/{$other->id}/place", ['place_id' => $off])->assertUnprocessable();
+        Sanctum::actingAs(User::where('email', 'raj@water.in')->first());
+        $this->getJson('/api/admin/payments/unplaced')->assertForbidden();
+        $this->putJson("/api/admin/payments/{$other->id}/place", ['place_id' => $bank])->assertForbidden();
+    }
 }
+

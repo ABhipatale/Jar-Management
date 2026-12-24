@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Check, Pencil, Plus, Power, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Check, CircleCheck, Pencil, Plus, Power, X } from 'lucide-react';
 import api, { errorMessage } from '../../api/client';
 import { Loader, Modal } from '../../components/ui';
 import { useUi } from '../../context/UiContext';
 import { t } from '../../i18n';
-import { money } from '../../lib/format';
+import { fmtDate, money } from '../../lib/format';
 import { useApi } from '../../lib/useApi';
 
 /**
@@ -85,6 +86,69 @@ export default function PlacesModal({ onClose, onChanged }) {
                   </button>
                 </>
               )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Modal>
+  );
+}
+
+/**
+ * "Place not set": older offline payments recorded before places existed. Lists the companies they belong to
+ * and lets the super admin say where each one went; a fixed payment leaves the list.
+ */
+export function UnplacedModal({ onClose, onChanged }) {
+  const { toast } = useUi();
+  const list = useApi('/admin/payments/unplaced');
+  const places = (useApi('/admin/payment-places').data?.data || []).filter((p) => p.is_active);
+  const [busyId, setBusyId] = useState(null);
+  const rows = list.data?.data || [];
+
+  const assign = async (row, placeId) => {
+    if (!placeId) return;
+    setBusyId(row.id);
+    try {
+      const { data } = await api.put(`/admin/payments/${row.id}/place`, { place_id: Number(placeId) });
+      toast(data.message);
+      list.reload();
+      onChanged?.();
+    } catch (err) {
+      toast(errorMessage(err), 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <Modal title={t('adm.unplaced.title')} onClose={onClose}>
+      <div className="space-y-3">
+        <p className="text-sm text-muted">{t('adm.unplaced.hint')}</p>
+        {list.loading && !list.data && <Loader rows={2} />}
+        {list.data && rows.length === 0 && (
+          <div className="flex flex-col items-center gap-2 rounded-xl bg-surface-2 p-6 text-center text-sm text-muted">
+            <CircleCheck size={22} className="text-emerald-600" aria-hidden="true" />
+            {t('adm.unplaced.none')}
+          </div>
+        )}
+        <ul className="divide-y divide-line rounded-xl ring-1 ring-line">
+          {rows.map((r) => (
+            <li key={r.id} className="space-y-2 px-3 py-3">
+              <div className="flex items-baseline justify-between gap-3">
+                {r.company ? (
+                  <Link to={`/admin/companies/${r.company.id}`} onClick={onClose} className="min-w-0 truncate text-sm font-semibold text-ink hover:text-brand-700" title={r.company.name}>
+                    {r.company.name}
+                  </Link>
+                ) : (
+                  <span className="text-sm text-muted">—</span>
+                )}
+                <span className="shrink-0 font-semibold tabular-nums text-ink">{money(r.amount)}</span>
+              </div>
+              <div className="truncate text-xs text-muted">{[fmtDate(r.date), r.plan, t(`adm.off.m.${r.method}`), r.note].filter(Boolean).join(' · ')}</div>
+              <select className="input !py-2" value="" disabled={busyId === r.id || places.length === 0} onChange={(e) => assign(r, e.target.value)} aria-label={t('adm.unplaced.pick')}>
+                <option value="">{places.length ? t('adm.unplaced.pick') : t('adm.unplaced.noPlaces')}</option>
+                {places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
             </li>
           ))}
         </ul>

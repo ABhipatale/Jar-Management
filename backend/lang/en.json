@@ -161,5 +161,8 @@
     "ठिकाण जतन झाले.": "Place saved.",
     "कृपया ठिकाणाचे नाव टाका.": "Please enter the name of the place.",
     "हे ठिकाण आधीच आहे.": "This place already exists.",
-    "कृपया पेमेंट कुठे मिळाले ते निवडा.": "Please choose where the payment was received."
+    "कृपया पेमेंट कुठे मिळाले ते निवडा.": "Please choose where the payment was received.",
+    "ऑनलाइन (Razorpay) पेमेंट हटवता येत नाही. फक्त ऑफलाइन नोंद हटवता येते.": "An online (Razorpay) payment cannot be deleted. Only offline entries can.",
+    "ऑफलाइन पेमेंट हटवले. प्लॅनची शेवटची तारीख बदलली नाही.": "Offline payment deleted. The plan's end date was not changed.",
+    "फक्त ऑफलाइन पेमेंटला ठिकाण देता येते.": "Only an offline payment can be given a place."
 }
