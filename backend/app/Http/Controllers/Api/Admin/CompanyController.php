@@ -89,17 +89,48 @@ class CompanyController extends Controller
                 'payments' => (clone $payments)->count(),
                 'months' => $months->values(),
             ],
+            // The same money, split by where it came in: Razorpay, and each payment place.
+            'split' => [
+                'this_month' => $this->split(now()->startOfMonth()),
+                'all_time' => $this->split(null),
+            ],
             'customers' => Customer::withoutGlobalScope('company')->whereNull('deleted_at')->count(),
-            'recent_payments' => (clone $payments)->with(['plan:id,name', 'company:id,name,name_mr'])->latest('id')->limit(6)->get()
+            'recent_payments' => (clone $payments)->with(['plan:id,name', 'place:id,name', 'company:id,name,name_mr'])->latest('id')->limit(6)->get()
                 ->map(fn (BillingPayment $p) => [
                     'id' => $p->id,
                     'date' => $p->created_at->toDateString(),
                     'amount' => $p->amount,
                     'plan' => $p->plan?->name,
                     'mode' => $p->mode,
+                    'place' => $p->place?->name,
                     'company' => $p->company ? ['id' => $p->company->id, 'name' => $p->company->name_mr ?: $p->company->name] : null,
                 ]),
         ]);
+    }
+
+    /**
+     * Plan money split by where it came in. Razorpay first, then each place that received money, then older
+     * offline payments that have no place. Each: key, name (null for Razorpay / no place), amount, count.
+     */
+    private function split(?\Carbon\CarbonInterface $from): array
+    {
+        $rows = BillingPayment::withoutGlobalScope('company')
+            ->when($from, fn ($q) => $q->where('created_at', '>=', $from))
+            ->selectRaw('mode, place_id, COUNT(*) AS n, SUM(amount) AS total')->groupBy('mode', 'place_id')->get();
+        $places = \App\Models\PaymentPlace::pluck('name', 'id');
+
+        $razorpay = $rows->where('mode', '!=', 'offline');
+        $out = [['key' => 'razorpay', 'name' => null, 'amount' => round((float) $razorpay->sum('total'), 2), 'count' => (int) $razorpay->sum('n')]];
+        $offline = $rows->where('mode', 'offline');
+        foreach ($offline->whereNotNull('place_id')->sortByDesc('total') as $r) {
+            $out[] = ['key' => 'place:'.$r->place_id, 'name' => $places[$r->place_id] ?? '—', 'amount' => round((float) $r->total, 2), 'count' => (int) $r->n];
+        }
+        $none = $offline->whereNull('place_id');
+        if ($none->isNotEmpty()) {
+            $out[] = ['key' => 'none', 'name' => null, 'amount' => round((float) $none->sum('total'), 2), 'count' => (int) $none->sum('n')];
+        }
+
+        return $out;
     }
 
     public function show(Company $company)
@@ -326,6 +357,8 @@ class CompanyController extends Controller
             'offline_payment' => ['sometimes', 'nullable', 'array'],
             'offline_payment.amount' => ['required_with:offline_payment', 'numeric', 'min:0', 'max:10000000'],
             'offline_payment.method' => ['required_with:offline_payment', Rule::in(['cash', 'upi', 'bank', 'cheque', 'other'])],
+            // Where the money went: one of the active payment places.
+            'offline_payment.place_id' => ['required_with:offline_payment', 'integer', Rule::exists('payment_places', 'id')->where('is_active', true)],
             'offline_payment.note' => ['nullable', 'string', 'max:255'],
         ];
     }
@@ -342,6 +375,7 @@ class CompanyController extends Controller
             'amount' => $offline['amount'],
             'mode' => 'offline',
             'method' => $offline['method'],
+            'place_id' => $offline['place_id'],
             'note' => $offline['note'] ?? null,
             'period_end' => $company->expires_at,
         ]);
@@ -354,6 +388,8 @@ class CompanyController extends Controller
             'owner_email.unique' => __('हा ईमेल आधीच वापरात आहे.'),
             'owner_mobile.unique' => __('हा मोबाईल नंबर आधीच वापरात आहे.'),
             'owner_mobile.regex' => __('कृपया योग्य 10 अंकी मोबाईल नंबर टाका.'),
+            'offline_payment.place_id.required_with' => __('कृपया पेमेंट कुठे मिळाले ते निवडा.'),
+            'offline_payment.place_id.exists' => __('कृपया पेमेंट कुठे मिळाले ते निवडा.'),
             'owner_password.min' => __('नवीन पासवर्ड किमान 6 अक्षरांचा असावा.'),
         ];
     }
@@ -390,7 +426,7 @@ class CompanyController extends Controller
             ]),
             'last_activity_at' => JarTransaction::withoutGlobalScope('company')->where('company_id', $company->id)->max('created_at'),
             'branding' => $this->branding->forCompany($company),
-            'payments' => BillingPayment::withoutGlobalScope('company')->with('plan:id,name')
+            'payments' => BillingPayment::withoutGlobalScope('company')->with(['plan:id,name', 'place:id,name'])
                 ->where('company_id', $company->id)->latest('id')->limit(24)->get()
                 ->map(fn (BillingPayment $p) => [
                     'id' => $p->id,
@@ -400,6 +436,7 @@ class CompanyController extends Controller
                     'razorpay_payment_id' => $p->razorpay_payment_id,
                     'mode' => $p->mode,
                     'method' => $p->method,
+                    'place' => $p->place?->name,
                     'note' => $p->note,
                     'period_end' => $p->period_end?->toDateString(),
                 ]),

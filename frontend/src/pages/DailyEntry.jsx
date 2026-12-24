@@ -720,6 +720,8 @@ function Section({ title, icon, children }) {
 function SavedCard({ result, settings, onNew, routeBack }) {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { confirm } = useUi();
+  const [waSent, setWaSent] = useState(false);
   const isGive = result.transaction_type === 'given';
   const feat = features(settings);
   // Jar-only entries (and old app data) have no lines: one jar line.
@@ -730,6 +732,24 @@ function SavedCard({ result, settings, onNew, routeBack }) {
   const sendWa = () => {
     const text = isGive ? messages.delivery(settings, result) : messages.returned(settings, result);
     openWhatsApp(result.customer_mobile, text);
+    setWaSent(true);
+  };
+
+  // On a delivery route: "Next customer" first offers the WhatsApp message to the customer just served
+  // (not asked again if it was already sent from this screen). Either way he then goes on to the next stop.
+  const nextCustomer = async () => {
+    if (!result.queued && !waSent && result.customer_mobile) {
+      const send = await confirm({
+        title: t('route.waAskTitle'),
+        message: t('route.waAsk', { name: result.customer_name }),
+        confirmText: t('route.waAskYes'),
+        cancelText: t('route.waAskNo'),
+        confirmClass: 'btn-wa',
+        danger: false,
+      });
+      if (send) sendWa();
+    }
+    navigate(routeBack);
   };
 
   return (
@@ -809,7 +829,7 @@ function SavedCard({ result, settings, onNew, routeBack }) {
         </button>
       )}
       {routeBack && (
-        <button type="button" className="btn w-full bg-brand-600 py-4 text-lg text-white shadow-pop hover:bg-brand-700" onClick={() => navigate(routeBack)}>
+        <button type="button" className="btn w-full bg-brand-600 py-4 text-lg text-white shadow-pop hover:bg-brand-700" onClick={nextCustomer}>
           <Truck size={21} /> {t('route.nextCustomer')} <ChevronRight size={20} />
         </button>
       )}

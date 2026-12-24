@@ -288,7 +288,7 @@ export default function CompanyDetail() {
                   <div className="font-medium text-ink">
                     {p.plan}{' '}
                     <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${p.mode === 'offline' ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>
-                      {p.mode === 'offline' ? t('adm.off.badge') : t('adm.on.badge')}
+                      {p.mode === 'offline' ? p.place || t('adm.off.badge') : t('adm.split.razorpay')}
                     </span>
                   </div>
                   <div className="truncate text-xs text-muted">

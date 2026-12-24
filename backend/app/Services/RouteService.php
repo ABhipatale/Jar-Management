@@ -301,7 +301,7 @@ class RouteService
      *
      * @return array<int, array{jars:int, bottles:int, empties:int, amount:float, paid:float, udhari:float}>
      */
-    private function deliveries(array $txIds): array
+    public function deliveries(array $txIds): array
     {
         if (! $txIds) {
             return [];
@@ -314,6 +314,7 @@ class RouteService
                 ->get();
             $given = $rows->where('transaction_type', JarTransaction::GIVEN);
             $out[$main->id] = [
+                'date' => substr((string) $main->transaction_date->toDateString(), 0, 10),
                 'jars' => (int) $given->where('product', 'jar')->sum('jar_quantity'),
                 'bottles' => (int) $given->where('product', 'bottle')->sum('jar_quantity'),
                 'empties' => (int) $rows->where('transaction_type', JarTransaction::RETURNED)->sum('jar_quantity'),

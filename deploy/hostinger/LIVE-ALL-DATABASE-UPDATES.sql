@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════════════════
---  EasyJar LIVE database — ALL updates in ONE file (2026-12-06)
+--  EasyJar LIVE database — ALL updates in ONE file (2026-12-24)
 --  Database: the LIVE one (u848097686_easyjar).  Server: MariaDB.
 --
 --  HOW TO RUN: hPanel → Databases → phpMyAdmin → click the LIVE database → SQL tab →
@@ -15,6 +15,7 @@
 --   2) 2026-11-17  Temporary customers     → customers.is_temporary, companies.temporary_enabled (both off / 0)
 --   3) 2026-11-23  Invoice numbers         → new table `invoices`  (B-2026-00001 ...)
 --   4) 2026-12-06  Delivery boy logins     → companies.delivery_enabled (off / 0), customers.delivery_user_id (empty)
+--   5) 2026-12-24  Payment places           → new table `payment_places`, billing_payments.place_id (empty)
 --   (Default payment cash/udhari and bottle priority are plain settings: no database change.)
 -- ════════════════════════════════════════════════════════════════════════════════════════
 
@@ -70,7 +71,30 @@ PREPARE stmt FROM @sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
 
--- 5) Tell Laravel these migrations are done (so a later `php artisan migrate` skips them) --
+-- 5) Payment places (where plan money went) ---------------------------------------------
+CREATE TABLE IF NOT EXISTS `payment_places` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(60) NOT NULL,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `sort_order` INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` TIMESTAMP NULL,
+  `updated_at` TIMESTAMP NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE billing_payments
+  ADD COLUMN IF NOT EXISTS place_id BIGINT UNSIGNED NULL AFTER method;
+
+SET @fk2 := (SELECT COUNT(*) FROM information_schema.table_constraints
+             WHERE constraint_schema = DATABASE() AND table_name = 'billing_payments' AND constraint_name = 'billing_payments_place_id_foreign');
+SET @sql2 := IF(@fk2 = 0,
+  'ALTER TABLE billing_payments ADD CONSTRAINT billing_payments_place_id_foreign FOREIGN KEY (place_id) REFERENCES payment_places (id) ON DELETE SET NULL',
+  'SELECT 1');
+PREPARE stmt2 FROM @sql2;
+EXECUTE stmt2;
+DEALLOCATE PREPARE stmt2;
+
+-- 6) Tell Laravel these migrations are done (so a later `php artisan migrate` skips them) --
 SET @batch := (SELECT COALESCE(MAX(batch), 0) + 1 FROM migrations);
 
 INSERT INTO migrations (migration, batch)
@@ -89,6 +113,10 @@ INSERT INTO migrations (migration, batch)
 SELECT '2026_12_06_000001_add_delivery_boy_support', @batch FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM migrations WHERE migration = '2026_12_06_000001_add_delivery_boy_support');
 
+INSERT INTO migrations (migration, batch)
+SELECT '2026_12_24_000001_create_payment_places', @batch FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM migrations WHERE migration = '2026_12_24_000001_create_payment_places');
+
 -- ── Check afterwards (run separately; each should return a row) ──
 --   SHOW COLUMNS FROM billing_payments LIKE 'mode';
 --   SHOW COLUMNS FROM customers LIKE 'is_temporary';
@@ -96,5 +124,7 @@ WHERE NOT EXISTS (SELECT 1 FROM migrations WHERE migration = '2026_12_06_000001_
 --   SHOW TABLES LIKE 'invoices';
 --   SHOW COLUMNS FROM companies LIKE 'delivery_enabled';
 --   SHOW COLUMNS FROM customers LIKE 'delivery_user_id';
+--   SHOW TABLES LIKE 'payment_places';
+--   SHOW COLUMNS FROM billing_payments LIKE 'place_id';
 --   SELECT migration FROM migrations WHERE migration IN
 --     ('2026_11_15_000001_add_offline_fields_to_billing_payments','2026_11_17_000001_add_is_temporary_to_customers','2026_11_23_000001_create_invoices_table','2026_12_06_000001_add_delivery_boy_support');

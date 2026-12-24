@@ -18,7 +18,7 @@ use Illuminate\Support\Collection;
  */
 class BookingService
 {
-    public function __construct(private PushService $push) {}
+    public function __construct(private PushService $push, private RouteService $routes) {}
 
     public function create(array $data): Booking
     {
@@ -107,10 +107,24 @@ class BookingService
                     fn ($q) => $q->orderByDesc('updated_at')->limit(30))
                 ->get();
 
+        // Delivered bookings carry what their jar entry gave, so the screen can open it and its bill.
+        $done = $this->routes->deliveries($closed->where('status', 'delivered')->pluck('jar_transaction_id')->filter()->all());
+
         return [
             'open' => $open->map(fn ($b) => $this->present($b))->all(),
-            'closed' => $closed->map(fn ($b) => $this->present($b))->all(),
+            'closed' => $closed->map(fn ($b) => $this->present($b) + ['delivery' => $done[$b->jar_transaction_id] ?? null])->all(),
         ];
+    }
+
+    /** Advance deliveries still to be made today (and any left over from earlier days), oldest first. */
+    public function due(): array
+    {
+        $today = now()->toDateString();
+
+        return Booking::with('customer:id,name,mobile')->where('status', 'booked')->where('delivery_date', '<=', $today)
+            ->orderBy('delivery_date')->orderBy('id')->limit(20)->get()
+            ->map(fn ($b) => $this->present($b) + ['overdue' => $b->delivery_date->toDateString() < $today])
+            ->all();
     }
 
     /** Undelivered bookings for a date (default today): count, total jars and total bottles. */

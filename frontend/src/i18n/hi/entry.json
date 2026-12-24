@@ -345,5 +345,17 @@
   "book.f.delivered": "दिए गए",
   "book.f.cancelled": "रद्द",
   "book.f.clear": "फ़िल्टर हटाएँ",
-  "book.f.none": "इस खोज में कोई बुकिंग नहीं मिली."
+  "book.f.none": "इस खोज में कोई बुकिंग नहीं मिली.",
+  "book.d.title": "डिलीवरी की एंट्री",
+  "book.d.date": "डिलीवरी की तारीख",
+  "book.d.booked": "बुकिंग",
+  "book.d.jars": "दिए गए जार",
+  "book.d.bottles": "दी गई बोतलें",
+  "book.d.empties": "वापस लिए खाली",
+  "book.d.amount": "रकम",
+  "book.d.paid": "भुगतान",
+  "book.d.udhari": "उधारी",
+  "book.d.bill": "इस डिलीवरी का बिल देखें",
+  "book.due.title": "आज की अग्रिम डिलीवरी",
+  "book.due.titleLate": "बाकी अग्रिम डिलीवरी"
 }

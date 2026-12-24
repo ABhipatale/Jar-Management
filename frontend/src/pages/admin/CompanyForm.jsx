@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { BadgeCheck, Clock, Save } from 'lucide-react';
+import { BadgeCheck, Clock, Plus, Save } from 'lucide-react';
 import api, { errorMessage } from '../../api/client';
 import { ErrorBox, Field, Loader, PageHeader, Segmented } from '../../components/ui';
 import { useUi } from '../../context/UiContext';
 import { t } from '../../i18n';
+import PlacesModal from './PaymentPlaces';
 import { useApi } from '../../lib/useApi';
 
 const EMPTY = {
@@ -26,6 +27,9 @@ export default function CompanyForm() {
   const [error, setError] = useState('');
   const [offline, setOffline] = useState(null); // { amount, method, note } when money was received offline
   const plans = useApi('/admin/plans').data?.data || [];
+  const placesApi = useApi('/admin/payment-places');
+  const places = (placesApi.data?.data || []).filter((p) => p.is_active);
+  const [managePlaces, setManagePlaces] = useState(false);
 
   useEffect(() => {
     if (!editing) return;
@@ -55,7 +59,7 @@ export default function CompanyForm() {
     const company = {
       name: form.name, name_mr: form.name_mr || null, short_name: form.short_name || null, slug: form.slug || null,
       locale: form.locale, plan_id: form.plan_id ? Number(form.plan_id) : null, expires_at: form.expires_at || null,
-      offline_payment: offline && form.plan_id && (editing || form.payment === 'paid') ? { ...offline, amount: Number(offline.amount) } : undefined,
+      offline_payment: offline && form.plan_id && (editing || form.payment === 'paid') ? { ...offline, amount: Number(offline.amount), place_id: offline.place_id ? Number(offline.place_id) : null } : undefined,
     };
     try {
       const owner = { owner_name: form.owner_name, owner_email: form.owner_email, owner_mobile: form.owner_mobile || null };
@@ -183,7 +187,7 @@ export default function CompanyForm() {
                 type="checkbox"
                 checked={!!offline}
                 disabled={!form.plan_id}
-                onChange={(e) => setOffline(e.target.checked ? { amount: plans.find((p) => String(p.id) === String(form.plan_id))?.price ?? '', method: 'cash', note: '' } : null)}
+                onChange={(e) => setOffline(e.target.checked ? { amount: plans.find((p) => String(p.id) === String(form.plan_id))?.price ?? '', method: 'cash', place_id: places[0]?.id ?? '', note: '' } : null)}
               />
               {t('adm.off.title')}
             </label>
@@ -193,6 +197,19 @@ export default function CompanyForm() {
                 <Field label={t('adm.off.amount')}>
                   <input className="input" type="number" min="0" step="0.01" inputMode="decimal" required value={offline.amount} onChange={(e) => setOffline({ ...offline, amount: e.target.value })} />
                 </Field>
+                <div className="sm:col-span-2">
+                  <Field label={t('adm.place.pick')} hint={t('adm.place.pickHint')}>
+                    <div className="flex gap-2">
+                      <select className="input min-w-0 flex-1" required value={offline.place_id} onChange={(e) => setOffline({ ...offline, place_id: e.target.value })}>
+                        <option value="">{t('adm.place.choose')}</option>
+                        {places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                      </select>
+                      <button type="button" className="btn-light shrink-0" onClick={() => setManagePlaces(true)}>
+                        <Plus size={16} /> {t('adm.place.newShort')}
+                      </button>
+                    </div>
+                  </Field>
+                </div>
                 <Field label={t('adm.off.method')}>
                   <select className="input" value={offline.method} onChange={(e) => setOffline({ ...offline, method: e.target.value })}>
                     {METHODS.map((m) => <option key={m} value={m}>{t(`adm.off.m.${m}`)}</option>)}
@@ -208,6 +225,13 @@ export default function CompanyForm() {
           </div>
         )}
       </section>
+
+      {managePlaces && (
+        <PlacesModal
+          onClose={() => setManagePlaces(false)}
+          onChanged={placesApi.reload}
+        />
+      )}
 
       {error && <ErrorBox message={error} />}
 

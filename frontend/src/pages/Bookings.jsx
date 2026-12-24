@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, CalendarClock, CalendarDays, CheckCircle2, MessageCircle, Pencil, Phone, Plus, Search, StickyNote, Truck, User, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CalendarClock, CalendarDays, CheckCircle2, ChevronRight, FileText, MessageCircle, Pencil, Phone, Plus, Search, StickyNote, Truck, User, X, XCircle } from 'lucide-react';
 import api, { errorMessage } from '../api/client';
 import CustomerPicker from '../components/CustomerPicker';
 import { Empty, ErrorBox, Field, Loader, Modal, PageHeader, Stepper } from '../components/ui';
 import { useSettings } from '../context/SettingsContext';
 import { useUi } from '../context/UiContext';
 import { t } from '../i18n';
-import { addDays, fmtDate, fmtLongDate, today } from '../lib/format';
+import { addDays, fmtDate, fmtLongDate, money, today } from '../lib/format';
 import { BOTTLE, countText, customerProducts, features } from '../lib/products';
 import { refreshBell } from '../lib/push';
 import { useApi, useDebounced } from '../lib/useApi';
@@ -39,6 +39,7 @@ export default function Bookings() {
   const { data, loading, error, reload } = useApi('/bookings', { search: q.trim() || undefined, from: from || undefined, to: to || undefined, status: status || undefined });
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [opened, setOpened] = useState(null); // a delivered booking: its entry and bill
 
   const tomorrow = addDays(today(), 1);
   const groups = groupByDate(data?.open || []);
@@ -230,8 +231,15 @@ export default function Bookings() {
         <section className="space-y-3">
           <h2 className="section-title">{t('book.closed')}</h2>
           <div className="card divide-y divide-line !p-0">
-            {data.closed.map((b) => (
-              <div key={b.id} className="flex items-center gap-3 px-4 py-3">
+            {data.closed.map((b) => {
+              // A delivered booking opens its entry and bill; a cancelled one has nothing to open.
+              const Row = b.delivery ? 'button' : 'div';
+              return (
+              <Row
+                key={b.id}
+                {...(b.delivery ? { type: 'button', onClick: () => setOpened(b) } : {})}
+                className={`flex w-full items-center gap-3 px-4 py-3 text-left ${b.delivery ? 'transition hover:bg-surface-2 active:bg-surface-2' : ''}`}
+              >
                 <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${b.status === 'delivered' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
                   {b.status === 'delivered' ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
                 </span>
@@ -244,11 +252,15 @@ export default function Bookings() {
                 <span className={`shrink-0 text-xs font-semibold ${b.status === 'delivered' ? 'text-emerald-700' : 'text-slate-500'}`}>
                   {b.status === 'delivered' ? t('book.ui.delivered') : t('book.cancelledLabel')}
                 </span>
-              </div>
-            ))}
+                {b.delivery && <ChevronRight size={17} className="shrink-0 text-slate-400" aria-hidden="true" />}
+              </Row>
+              );
+            })}
           </div>
         </section>
       )}
+
+      {opened && <DeliveredModal booking={opened} onClose={() => setOpened(null)} />}
 
       {(showForm || editing) && (
         <BookingForm
@@ -279,6 +291,43 @@ function groupByDate(list) {
     map.get(key).push(b);
   }
   return [...map.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k === '0000-overdue' ? v[0].delivery_date : k, v]);
+}
+
+/** A delivered booking: what was given in that delivery, and the customer's bill for it. */
+function DeliveredModal({ booking: b, onClose }) {
+  const d = b.delivery;
+  const rows = [
+    [t('book.d.date'), fmtDate(d.date)],
+    d.jars > 0 && [t('book.d.jars'), d.jars],
+    d.bottles > 0 && [t('book.d.bottles'), d.bottles],
+    d.empties > 0 && [t('book.d.empties'), d.empties],
+    [t('book.d.amount'), money(d.amount)],
+    [t('book.d.paid'), money(d.paid), 'text-emerald-700'],
+    d.udhari > 0 && [t('book.d.udhari'), money(d.udhari), 'text-amber-700'],
+  ].filter(Boolean);
+  return (
+    <Modal title={t('book.d.title')} onClose={onClose}>
+      <div className="space-y-4">
+        <div className="min-w-0">
+          <Link to={`/customers/${b.customer_id}`} className="block truncate font-semibold text-ink hover:text-brand-700">{b.customer_name}</Link>
+          <p className="text-sm text-muted tabular-nums">{b.customer_mobile}</p>
+          <p className="mt-1 text-xs text-muted">{t('book.d.booked')}: {bookingItems(b)} · {fmtDate(b.delivery_date)}</p>
+          {b.notes && <p className="mt-1 text-sm text-slate-600">{b.notes}</p>}
+        </div>
+        <dl className="divide-y divide-line rounded-xl bg-surface-2 px-3.5 ring-1 ring-line">
+          {rows.map(([label, value, cls]) => (
+            <div key={label} className="flex items-center justify-between gap-3 py-2.5">
+              <dt className="text-sm text-muted">{label}</dt>
+              <dd className={`font-semibold tabular-nums ${cls || 'text-ink'}`}>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <Link to={`/customers/${b.customer_id}/bill?from=${d.date}&to=${d.date}`} className="btn-primary w-full py-3">
+          <FileText size={18} /> {t('book.d.bill')}
+        </Link>
+      </div>
+    </Modal>
+  );
 }
 
 function BookingForm({ booking, onClose, onSaved }) {

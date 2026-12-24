@@ -1,9 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  AlertTriangle, ArrowDownLeft, ArrowUpRight, Banknote, Bell, BookOpen, CalendarClock, CheckCircle2, ChevronRight, Clock,
-  Droplets, Package, Plus, Receipt, RotateCcw, TrendingUp, UserPlus, Wallet,
-} from 'lucide-react';
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Banknote, Bell, BookOpen, CalendarClock, CheckCircle2, ChevronRight, Clock, Droplets, Package, Plus, Receipt, RotateCcw, TrendingUp, Truck, UserPlus, Wallet } from 'lucide-react';
 import { BarChart, StackBar } from '../components/charts';
 import RangeFilter, { initialRange } from '../components/RangeFilter';
 import { Empty, ErrorBox, Icon, PendingText, Segmented, SkeletonCards, StatCard } from '../components/ui';
@@ -12,7 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import { t } from '../i18n';
 import { fmtDate, fmtLongDate, money, today } from '../lib/format';
 import { useApi } from '../lib/useApi';
-import { bottleFirst, features } from '../lib/products';
+import { bottleFirst, countText, features } from '../lib/products';
 import { DeliveryToday } from './Delivery';
 
 const QUICK_JAR = [
@@ -43,6 +40,59 @@ function greeting() {
   return h < 12 ? t('dash.goodMorning') : h < 17 ? t('dash.goodAfternoon') : t('dash.goodEvening');
 }
 
+/** Advance deliveries to make now (today's, and any left over from earlier days): a clean card with an amber edge. */
+function DueBookings({ list }) {
+  const late = list.filter((b) => b.overdue).length;
+  // Today's orders first (and marked), then the ones left over from earlier days.
+  const rows = [...list.filter((b) => !b.overdue), ...list.filter((b) => b.overdue)];
+  const items = (b) =>
+    [b.jar_quantity > 0 || !(b.bottle_quantity > 0) ? countText('jar', b.jar_quantity) : null, b.bottle_quantity > 0 ? countText('bottle', b.bottle_quantity) : null]
+      .filter(Boolean)
+      .join(t('prod.and'));
+  return (
+    <section className="card overflow-hidden !border-l-4 !border-l-amber-500 !p-0" role="alert">
+      <div className="flex items-center gap-2.5 border-b border-line px-4 py-3">
+        <CalendarClock size={18} className="shrink-0 text-amber-600" aria-hidden="true" />
+        <h2 className="min-w-0 truncate text-[15px] font-semibold text-ink">{late === list.length ? t('book.due.titleLate') : t('book.due.title')}</h2>
+        <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold tabular-nums text-amber-800">{list.length}</span>
+        <Link to="/bookings" className="ml-auto shrink-0 text-sm font-semibold text-brand-700 hover:underline">
+          {t('dash.viewAll')}
+        </Link>
+      </div>
+      <ul className="divide-y divide-line">
+        {rows.slice(0, 5).map((b) => (
+          <li key={b.id} className={`flex items-center gap-3 px-4 py-2.5 ${b.overdue ? '' : 'bg-amber-50'}`}>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <span className="truncate text-sm font-semibold text-ink">{b.customer_name}</span>
+                {!b.overdue && (
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold leading-none text-white">
+                    <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
+                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-white" />
+                    </span>
+                    {t('book.today')}
+                  </span>
+                )}
+              </div>
+              <div className="truncate text-xs text-muted">
+                {items(b)}
+                {b.overdue && <span className="font-medium text-red-600"> · {fmtDate(b.delivery_date)}</span>}
+              </div>
+            </div>
+            <Link
+              to={`/entry?type=given&customer=${b.customer_id}&qty=${b.jar_quantity}${b.bottle_quantity > 0 ? `&bqty=${b.bottle_quantity}` : ''}&booking=${b.id}`}
+              className="btn-light btn-sm shrink-0 !text-brand-700"
+            >
+              <Truck size={15} aria-hidden="true" /> {t('book.ui.deliver')}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function Dashboard() {
   const { settings } = useSettings();
   const { user } = useAuth();
@@ -65,7 +115,6 @@ export default function Dashboard() {
 
   const attention = a
     ? [
-        a.bookings_today.count > 0 && { to: '/bookings', icon: CalendarClock, tone: 'bg-violet-50 text-violet-700', text: t('book.todayBanner', { n: a.bookings_today.count, jars: a.bookings_today.jars }) },
         a.reminders_due > 0 && { to: '/notifications', icon: Bell, tone: 'bg-amber-50 text-amber-700', text: t('dash.remindersDue', { n: a.reminders_due }) },
         a.low_stock && { to: '/jars', icon: AlertTriangle, tone: 'bg-red-50 text-red-600', text: t('dash.lowStock', { n: s.available_jars }) },
         a.bookings_tomorrow.count > 0 && { to: '/bookings', icon: Clock, tone: 'bg-slate-100 text-slate-600', text: t('dash.bookingsTomorrow', { n: a.bookings_tomorrow.count, jars: a.bookings_tomorrow.jars }) },
@@ -115,6 +164,9 @@ export default function Dashboard() {
         );
       })()}
 
+      {/* Advance deliveries due today: bold, above everything else */}
+      {a?.bookings_due?.length > 0 && <DueBookings list={a.bookings_due} />}
+
       {features(settings).routes && <DeliveryToday />}
 
       {/* Needs attention */}
@@ -122,7 +174,7 @@ export default function Dashboard() {
         <section className="card !p-0">
           <div className="flex items-center justify-between px-4 pb-2 pt-3.5">
             <h2 className="section-title">{t('dash.attention')}</h2>
-            {attention.length === 0 && (
+            {attention.length === 0 && !(a?.bookings_due?.length > 0) && (
               <span className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700">
                 <CheckCircle2 size={16} /> {t('dash.allClear')}
               </span>

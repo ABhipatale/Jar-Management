@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Admin\CompanyController as AdminCompanyController;
+use App\Http\Controllers\Api\Admin\PaymentPlaceController as AdminPaymentPlaceController;
 use App\Http\Controllers\Api\Admin\PlanController as AdminPlanController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BillingController;
@@ -64,6 +65,10 @@ Route::middleware(['auth:sanctum', 'super.admin'])->prefix('admin')->controller(
 });
 Route::middleware(['auth:sanctum', 'super.admin'])->prefix('admin')->group(function () {
     Route::apiResource('plans', AdminPlanController::class)->only(['index', 'store', 'update', 'destroy']);
+    // Where plan money goes (offline payments pick one); switched off, never deleted.
+    Route::get('/payment-places', [AdminPaymentPlaceController::class, 'index']);
+    Route::post('/payment-places', [AdminPaymentPlaceController::class, 'store']);
+    Route::put('/payment-places/{place}', [AdminPaymentPlaceController::class, 'update']);
 });
 
 // The business app: every query below only sees the user's own company.
