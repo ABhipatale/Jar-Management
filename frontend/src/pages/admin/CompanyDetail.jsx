@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Bike, CalendarPlus, Clock, Droplets, ImagePlus, KeyRound, Landmark, LogIn, Mail, Pause, Pencil, Phone, Play, Trash2, Truck, Users } from 'lucide-react';
+import { Bike, CalendarPlus, Clock, Droplets, FileSpreadsheet, ImagePlus, KeyRound, Landmark, LogIn, Mail, Pause, Pencil, Phone, Play, Trash2, Truck, Users } from 'lucide-react';
 import api, { errorMessage } from '../../api/client';
 import defaultLogo from '../../assets/logo.png';
 import { ErrorBox, Field, Loader, MiniSpin, Modal, PageHeader, Segmented, StatCard, UploadOverlay } from '../../components/ui';
@@ -261,6 +261,14 @@ export default function CompanyDetail() {
               />
             </Field>
           </div>
+        </section>
+
+        <section className="card space-y-3">
+          <h2 className="font-semibold text-ink">{t('imp.title')}</h2>
+          <p className="text-sm text-muted">{t('imp.cardHint')}</p>
+          <Link to={`/admin/companies/${id}/import`} className="btn-light">
+            <FileSpreadsheet size={16} /> {t('imp.title')}
+          </Link>
         </section>
 
         <section className="card space-y-3">

@@ -33,7 +33,8 @@ class CustomerRequest extends ApiRequest
             'bottle_rate' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100000'],
             'no_deposit' => ['sometimes', 'boolean'],
             // Old udhari from before the app (added to the pending amount).
-            'opening_balance' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:10000000'],
+            // Below zero only when it already is (an imported customer who had paid in advance), so they stay editable.
+            'opening_balance' => ['sometimes', 'nullable', 'numeric', 'min:'.min(0, (float) ($this->route('customer')?->opening_balance ?? 0)), 'max:10000000'],
             // Old jars / bottles the customer already has (checked against the shop's stock).
             'opening_jars' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100000'],
             'opening_bottles' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100000'],

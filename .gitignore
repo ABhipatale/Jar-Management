@@ -1,0 +1,4 @@
+# Customer data files (names, mobile numbers) must never be committed.
+/*.xlsx
+/*.xls
+/*.csv

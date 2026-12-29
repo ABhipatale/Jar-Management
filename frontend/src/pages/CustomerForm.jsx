@@ -89,6 +89,7 @@ export default function CustomerForm() {
   }, [editing, startsTemporary]);
   // Editing: shown for a temporary customer (so it can be made permanent).
   const showType = feat.temporary && (editing ? temporaryOrig : quick);
+  const [oldAdvance, setOldAdvance] = useState(false); // imported with an advance: the old balance is below zero
   const [dup, setDup] = useState(null); // existing customer with the same mobile
   const [mismatch, setMismatch] = useState(false); // picked contact doesn't have the typed number
   const [loading, setLoading] = useState(editing);
@@ -106,6 +107,7 @@ export default function CustomerForm() {
           opening_jars: c.opening_jars ? String(c.opening_jars) : '',
           opening_bottles: c.opening_bottles ? String(c.opening_bottles) : '',
         });
+        setOldAdvance(c.opening_balance < 0);
         setItems({
           takes_jar: c.takes_jar !== false,
           takes_bottle: Boolean(c.takes_bottle),
@@ -254,14 +256,14 @@ export default function CustomerForm() {
             <textarea className="input pl-10" rows={2} value={form.address} onChange={set('address')} maxLength={500} />
           </WithIcon>
         </Field>
-        <Field label={t('cust.openingBalance')} hint={editing ? t('cust.openingBalanceEditHint') : t('cust.openingBalanceHint')}>
+        <Field label={t('cust.openingBalance')} hint={oldAdvance ? t('cust.openingAdvanceHint') : editing ? t('cust.openingBalanceEditHint') : t('cust.openingBalanceHint')}>
           <WithIcon icon={IndianRupee}>
             <input
               className="input pl-10 tabular-nums"
               inputMode="decimal"
               value={form.opening_balance}
               placeholder="0"
-              onChange={(e) => setForm({ ...form, opening_balance: e.target.value.replace(/[^\d.]/g, '') })}
+              onChange={(e) => setForm({ ...form, opening_balance: (oldAdvance && e.target.value.trim().startsWith('-') ? '-' : '') + e.target.value.replace(/[^\d.]/g, '') })}
             />
           </WithIcon>
         </Field>

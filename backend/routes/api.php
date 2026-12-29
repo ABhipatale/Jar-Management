@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Admin\CompanyController as AdminCompanyController;
+use App\Http\Controllers\Api\Admin\CustomerImportController as AdminCustomerImportController;
 use App\Http\Controllers\Api\Admin\PaymentPlaceController as AdminPaymentPlaceController;
 use App\Http\Controllers\Api\Admin\PlanController as AdminPlanController;
 use App\Http\Controllers\Api\AuthController;
@@ -66,6 +67,9 @@ Route::middleware(['auth:sanctum', 'super.admin'])->prefix('admin')->controller(
 });
 Route::middleware(['auth:sanctum', 'super.admin'])->prefix('admin')->group(function () {
     Route::apiResource('plans', AdminPlanController::class)->only(['index', 'store', 'update', 'destroy']);
+    // Customers from the shop's old software: preview saves nothing, import is all or nothing.
+    Route::post('/companies/{company}/customers/import/preview', [AdminCustomerImportController::class, 'preview']);
+    Route::post('/companies/{company}/customers/import', [AdminCustomerImportController::class, 'store']);
     // Where plan money goes (offline payments pick one); switched off, never deleted.
     Route::get('/payment-places', [AdminPaymentPlaceController::class, 'index']);
     Route::post('/payment-places', [AdminPaymentPlaceController::class, 'store']);

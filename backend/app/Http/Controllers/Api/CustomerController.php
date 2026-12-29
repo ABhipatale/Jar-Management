@@ -44,7 +44,7 @@ class CustomerController extends Controller
         }
         $reports->applySearch($q, $request->input('search'));
 
-        return CustomerResource::collection($q->limit(1000)->get());
+        return CustomerResource::collection($q->limit(5000)->get());
     }
 
     public function store(CustomerRequest $request, JarService $jars)

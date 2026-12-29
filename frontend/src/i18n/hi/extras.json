@@ -93,6 +93,8 @@
   "cust.openingBalanceHint": "ऐप इस्तेमाल करने से पहले का इस ग्राहक का बकाया हो तो डालें. न हो तो खाली छोड़ें.",
   "cust.openingBalanceEditHint": "ऐप से पहले का बकाया. बदलने पर ग्राहक का कुल बकाया और खाता उसी हिसाब से बदलेगा.",
   "ledger.oldUdhari": "पुरानी उधारी:",
+  "cust.openingAdvanceHint": "माइनस (-) यानी ग्राहक का पुराना एडवांस.",
+  "ledger.oldAdvance": "पुराना एडवांस:",
   "bill.title": "ग्राहक बिल",
   "bill.make": "बिल",
   "bill.period": "अवधि",

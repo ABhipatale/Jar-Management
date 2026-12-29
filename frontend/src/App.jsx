@@ -40,6 +40,7 @@ import AdminDashboard from './pages/admin/Dashboard';
 import Companies from './pages/admin/Companies';
 import CompanyForm from './pages/admin/CompanyForm';
 import CompanyDetail from './pages/admin/CompanyDetail';
+import CustomerImport from './pages/admin/CustomerImport';
 import AuditLog from './pages/admin/AuditLog';
 import Plans from './pages/admin/Plans';
 import Billing from './pages/Billing';
@@ -79,6 +80,7 @@ export default function App() {
           <Route path="companies/new" element={<CompanyForm />} />
           <Route path="companies/:id" element={<CompanyDetail />} />
           <Route path="companies/:id/edit" element={<CompanyForm />} />
+          <Route path="companies/:id/import" element={<CustomerImport />} />
           <Route path="audit" element={<AuditLog />} />
           <Route path="plans" element={<Plans />} />
         </Route>

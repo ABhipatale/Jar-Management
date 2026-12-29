@@ -164,5 +164,10 @@
     "कृपया पेमेंट कुठे मिळाले ते निवडा.": "Please choose where the payment was received.",
     "ऑनलाइन (Razorpay) पेमेंट हटवता येत नाही. फक्त ऑफलाइन नोंद हटवता येते.": "An online (Razorpay) payment cannot be deleted. Only offline entries can.",
     "ऑफलाइन पेमेंट हटवले. प्लॅनची शेवटची तारीख बदलली नाही.": "Offline payment deleted. The plan's end date was not changed.",
-    "फक्त ऑफलाइन पेमेंटला ठिकाण देता येते.": "Only an offline payment can be given a place."
+    "फक्त ऑफलाइन पेमेंटला ठिकाण देता येते.": "Only an offline payment can be given a place.",
+    "या फाइलमध्ये बाटल्या आहेत. आधी या कंपनीसाठी बाटली विक्री चालू करा.": "This file has bottles. First switch on bottles for this company.",
+    "इम्पोर्ट करण्यासाठी एकही नवीन ग्राहक नाही.": "There is no new customer to import.",
+    "दुकानाच्या स्टॉकमध्ये पुरेसे जार / बाटल्या नाहीत. कमी पडणारा स्टॉक जोडायला परवानगी द्या.": "The shop does not have enough jars / bottles in stock. Allow the missing stock to be added.",
+    ":n ग्राहक इम्पोर्ट झाले.": ":n customers imported.",
+    "एका वेळी जास्तीत जास्त :n ग्राहक इम्पोर्ट करता येतात.": "At most :n customers can be imported at once."
 }

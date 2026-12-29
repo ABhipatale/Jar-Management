@@ -116,11 +116,16 @@ export default function Ledger() {
             <h2 className="font-semibold text-ink">{t('ledger.entries')}</h2>
             <p className="text-xs text-muted">{period}</p>
           </div>
-          {!from && (data?.customer?.opening_balance > 0 || data?.customer?.opening_jars > 0 || data?.customer?.opening_bottles > 0) && (
+          {!from && (Boolean(data?.customer?.opening_balance) || data?.customer?.opening_jars > 0 || data?.customer?.opening_bottles > 0) && (
             <div className="flex flex-wrap gap-2 text-xs">
               {data.customer.opening_balance > 0 && (
                 <span className="rounded-md bg-amber-50 px-2 py-1 text-amber-900 ring-1 ring-amber-200">
                   {t('ledger.oldUdhari')} <b className="font-semibold tabular-nums">{money(data.customer.opening_balance)}</b>
+                </span>
+              )}
+              {data.customer.opening_balance < 0 && (
+                <span className="rounded-md bg-emerald-50 px-2 py-1 text-emerald-900 ring-1 ring-emerald-200">
+                  {t('ledger.oldAdvance')} <b className="font-semibold tabular-nums">{money(-data.customer.opening_balance)}</b>
                 </span>
               )}
               {data.customer.opening_jars > 0 && (
